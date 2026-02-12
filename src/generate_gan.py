@@ -7,6 +7,8 @@ from pathlib import Path
 # MUST set this BEFORE importing torch to disable custom CUDA ops
 os.environ['TORCH_EXTENSIONS_DIR'] = str(Path(__file__).parent.parent / '.torch_extensions')
 os.environ['PYOPENCL_NO_CACHE'] = '1'
+# Disable StyleGAN3 custom CUDA ops (fallback to PyTorch ops)
+os.environ['NVIDIA_STYLEGAN3_FORCE_CPU_OPS'] = '1'
 
 import torch
 
@@ -23,6 +25,9 @@ def load_stylegan(model_path, device):
     try:
         import legacy  # from stylegan2-ada-pytorch or stylegan3
         import dnnlib
+        # Disable custom ops in torch_utils
+        import torch_utils
+        torch_utils.custom_ops._should_use_custom_op = lambda *args, **kwargs: False
     except Exception as exc:
         raise SystemExit(
             "Missing StyleGAN repo. Add stylegan3 or stylegan2-ada-pytorch to PYTHONPATH.\n"
