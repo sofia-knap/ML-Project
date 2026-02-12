@@ -33,15 +33,15 @@ def load_stylegan(model_path, device):
     with dnnlib.util.open_url(model_path) as f:
         network = legacy.load_network_pkl(f)
 
-    # Always use CPU to avoid CUDA custom ops compilation issues on Windows
-    G = network["G_ema"].cpu()
+    # Use GPU if available, CPU as fallback
+    G = network["G_ema"].to(device)
 
     return G
 
 
 def generate(cfg):
-    # Force CPU to avoid CUDA compilation issues with StyleGAN3 on Windows
-    device = "cpu"
+    # Use GPU if available, CPU as fallback
+    device = cfg.get("device", "cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
     set_seed(cfg["seed"])
 

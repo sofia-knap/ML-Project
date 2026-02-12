@@ -1,9 +1,10 @@
 experiment_name: gan_stylegan3_ffhq_256
 output_dir: results/gan_stylegan3_ffhq_256
 seed: 42
-num_samples: 5000
-batch_size: 8
+num_samples: 1000
+batch_size: 16
 image_size: 256
+device: cuda  # Use GPU for much faster generation
 
 # One of: "stylegan3"
 backend: stylegan3
