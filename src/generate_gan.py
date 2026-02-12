@@ -19,8 +19,20 @@ from utils_io import save_batch_images, set_seed, write_json
 def load_stylegan(model_path, device):
     # Add stylegan3 to path if it exists locally
     stylegan3_path = Path(__file__).parent.parent / "stylegan3"
-    if stylegan3_path.exists() and str(stylegan3_path) not in sys.path:
-        sys.path.insert(0, str(stylegan3_path))
+
+    # Debug: print path info
+    print(f"Looking for StyleGAN3 at: {stylegan3_path}")
+    print(f"Path exists: {stylegan3_path.exists()}")
+
+    if stylegan3_path.exists():
+        stylegan3_str = str(stylegan3_path.resolve())
+        if stylegan3_str not in sys.path:
+            sys.path.insert(0, stylegan3_str)
+            print(f"Added to sys.path: {stylegan3_str}")
+    else:
+        print(f"WARNING: StyleGAN3 path not found!")
+        print(f"Current working directory: {Path.cwd()}")
+        print(f"Script location: {Path(__file__).resolve()}")
 
     try:
         import legacy  # from stylegan2-ada-pytorch or stylegan3
@@ -28,10 +40,14 @@ def load_stylegan(model_path, device):
         # Disable custom ops in torch_utils
         import torch_utils
         torch_utils.custom_ops._should_use_custom_op = lambda *args, **kwargs: False
-    except Exception as exc:
+    except ImportError as exc:
+        print(f"\nImport failed. Current sys.path:")
+        for p in sys.path[:5]:
+            print(f"  - {p}")
         raise SystemExit(
-            "Missing StyleGAN repo. Add stylegan3 or stylegan2-ada-pytorch to PYTHONPATH.\n"
-            "Example: git clone https://github.com/NVlabs/stylegan3"
+            f"\nMissing StyleGAN repo. Add stylegan3 or stylegan2-ada-pytorch to PYTHONPATH.\n"
+            f"Example: git clone https://github.com/NVlabs/stylegan3\n"
+            f"Error: {exc}"
         ) from exc
 
     print(f"Loading StyleGAN3 model from {model_path}...")
