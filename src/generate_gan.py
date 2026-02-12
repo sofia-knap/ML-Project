@@ -37,9 +37,14 @@ def load_stylegan(model_path, device):
     try:
         import legacy  # from stylegan2-ada-pytorch or stylegan3
         import dnnlib
-        # Disable custom ops in torch_utils
-        import torch_utils
-        torch_utils.custom_ops._should_use_custom_op = lambda *args, **kwargs: False
+        # Disable custom ops in torch_utils (if available)
+        try:
+            import torch_utils
+            if hasattr(torch_utils, 'custom_ops'):
+                torch_utils.custom_ops._should_use_custom_op = lambda *args, **kwargs: False
+                print("✓ Custom CUDA ops disabled")
+        except:
+            pass  # torch_utils might not have custom_ops in some versions
     except ImportError as exc:
         print(f"\nImport failed. Current sys.path:")
         for p in sys.path[:5]:
