@@ -37,14 +37,29 @@ def load_stylegan(model_path, device):
     try:
         import legacy  # from stylegan2-ada-pytorch or stylegan3
         import dnnlib
-        # Disable custom ops in torch_utils (if available)
+
+        # Disable custom ops by patching torch_utils.ops modules
         try:
-            import torch_utils
-            if hasattr(torch_utils, 'custom_ops'):
-                torch_utils.custom_ops._should_use_custom_op = lambda *args, **kwargs: False
-                print("✓ Custom CUDA ops disabled")
-        except:
-            pass  # torch_utils might not have custom_ops in some versions
+            from torch_utils import ops
+            # Patch bias_act to never use cuda impl
+            if hasattr(ops, 'bias_act'):
+                original_bias_act = ops.bias_act.bias_act
+                def patched_bias_act(x, b=None, dim=1, act='linear', alpha=None, gain=None, clamp=None, impl='ref'):
+                    # Force reference implementation
+                    return original_bias_act(x, b, dim, act, alpha, gain, clamp, impl='ref')
+                ops.bias_act.bias_act = patched_bias_act
+
+            # Patch upfirdn2d to never use cuda impl
+            if hasattr(ops, 'upfirdn2d'):
+                original_upfirdn2d = ops.upfirdn2d.upfirdn2d
+                def patched_upfirdn2d(x, f, up=1, down=1, padding=0, flip_filter=False, gain=1, impl='ref'):
+                    # Force reference implementation
+                    return original_upfirdn2d(x, f, up, down, padding, flip_filter, gain, impl='ref')
+                ops.upfirdn2d.upfirdn2d = patched_upfirdn2d
+
+            print("✓ Custom CUDA ops disabled, using reference implementations")
+        except Exception as e:
+            print(f"Warning: Could not patch custom ops: {e}")
     except ImportError as exc:
         print(f"\nImport failed. Current sys.path:")
         for p in sys.path[:5]:
