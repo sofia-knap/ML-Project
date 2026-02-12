@@ -1,0 +1,14 @@
+experiment_name: gan_stylegan3_ffhq_256
+output_dir: results/gan_stylegan3_ffhq_256
+seed: 42
+num_samples: 5000
+batch_size: 8
+image_size: 256
+
+# One of: "stylegan3"
+backend: stylegan3
+
+# Path to a local .pkl model file (StyleGAN3)
+# Verwende ffhqu (uncurated) für fairen Vergleich
+model_path: "models/stylegan3-t-ffhqu-256x256.pkl"
+

@@ -1,0 +1,16 @@
+experiment_name: gan_stylegan3_ffhq_256_test
+output_dir: results/gan_stylegan3_ffhq_256_test
+seed: 42
+num_samples: 10  # Nur 10 Samples für Test
+batch_size: 4
+image_size: 256
+
+# One of: "stylegan3"
+backend: stylegan3
+
+# Path to a local .pkl model file (StyleGAN3)
+# Verwende ffhqu (uncurated) für fairen Vergleich
+model_path: "models/stylegan3-t-ffhqu-256x256.pkl"
+
+# Truncation PSI für Qualitätskontrolle (1.0 = keine Truncation)
+truncation_psi: 1.0
