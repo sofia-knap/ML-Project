@@ -1,7 +1,7 @@
 experiment_name: gan_stylegan3_ffhq_256
 output_dir: results/gan_stylegan3_ffhq_256
 seed: 42
-num_samples: 1000
+num_samples: 500  # Reduced to match diffusion sample count for fair comparison
 batch_size: 16
 image_size: 256
 device: cuda  # Use GPU for much faster generation

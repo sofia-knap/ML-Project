@@ -28,3 +28,5 @@ gd_config:
   resblock_updown: true
   use_fp16: false  # Disable FP16 to avoid dtype mismatch
   use_new_attention_order: false
+  diffusion_steps: 1000
+  timestep_respacing: "100"  # Use 100 steps for testing (10x faster)
