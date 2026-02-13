@@ -98,17 +98,40 @@ def generate_guided_diffusion(cfg, device, out_dir):
     model.to(device)
     model.eval()
 
+    # Check for existing images to resume generation
+    existing_images = sorted([p for p in out_dir.glob("*.png")])
+    starting_count = len(existing_images)
+
+    if starting_count > 0:
+        print(f"\n{'='*60}")
+        print(f"⚠️ RESUMING GENERATION")
+        print(f"{'='*60}")
+        print(f"Found {starting_count} existing images")
+        print(f"Will generate {num_samples - starting_count} more images")
+        print(f"{'='*60}\n")
+
+        if starting_count >= num_samples:
+            print(f"✓ Already have {starting_count} images (target: {num_samples})")
+            print(f"Skipping generation!")
+            return
+
     print(f"\n{'='*60}")
     print(f"Starting Diffusion image generation")
     print(f"{'='*60}")
     print(f"Total samples to generate: {num_samples}")
+    print(f"Starting from: {starting_count}")
+    print(f"Remaining: {num_samples - starting_count}")
     print(f"Batch size: {batch_size}")
     print(f"Image size: {cfg['image_size']}")
     print(f"Output directory: {out_dir}")
     print(f"{'='*60}\n")
 
-    produced = 0
+    produced = starting_count
     t_start = time.perf_counter()
+
+    # Save progress periodically
+    progress_file = Path(cfg["output_dir"]) / "progress.json"
+
     while produced < num_samples:
         cur = min(batch_size, num_samples - produced)
         batch_start = time.perf_counter()
@@ -131,18 +154,35 @@ def generate_guided_diffusion(cfg, device, out_dir):
         save_batch_images(sample, out_dir, produced)
         batch_time = time.perf_counter() - batch_start
         produced += cur
+
+        # Save progress after each batch
+        elapsed = time.perf_counter() - t_start
+        write_json(
+            progress_file,
+            {
+                "produced": produced,
+                "target": num_samples,
+                "percent": f"{100 * produced / num_samples:.1f}%",
+                "elapsed_seconds": elapsed,
+                "estimated_remaining_seconds": (elapsed / (produced - starting_count)) * (num_samples - produced) if produced > starting_count else None,
+            },
+        )
+
         print(f"[{produced}/{num_samples}] Generated batch of {cur} images in {batch_time:.2f}s ({cur/batch_time:.2f} img/s)")
+
     t_end = time.perf_counter()
 
     total_s = max(t_end - t_start, 1e-9)
-    imgs_per_s = num_samples / total_s
+    imgs_per_s = (produced - starting_count) / total_s if produced > starting_count else 0
 
     print(f"\n{'='*60}")
     print(f"Generation complete!")
     print(f"{'='*60}")
-    print(f"Total images: {num_samples}")
+    print(f"Total images: {produced}")
+    print(f"Generated this session: {produced - starting_count}")
     print(f"Total time: {total_s:.2f}s")
-    print(f"Average: {total_s/num_samples:.2f}s per image ({imgs_per_s:.2f} img/s)")
+    if produced > starting_count:
+        print(f"Average: {total_s/(produced - starting_count):.2f}s per image ({imgs_per_s:.2f} img/s)")
     print(f"Images saved to: {out_dir}")
     print(f"{'='*60}\n")
 
@@ -151,12 +191,17 @@ def generate_guided_diffusion(cfg, device, out_dir):
         {
             "backend": "guided_diffusion",
             "checkpoint": cfg["gd_checkpoint"],
-            "num_samples": num_samples,
+            "num_samples": produced,
             "total_seconds": max(t_end - t_start, 1e-9),
-            "seconds_per_image": max(t_end - t_start, 1e-9) / num_samples,
-            "images_per_second": num_samples / max(t_end - t_start, 1e-9),
+            "seconds_per_image": max(t_end - t_start, 1e-9) / (produced - starting_count) if produced > starting_count else 0,
+            "images_per_second": (produced - starting_count) / max(t_end - t_start, 1e-9) if produced > starting_count else 0,
+            "resumed_from": starting_count,
         },
     )
+
+    # Clean up progress file
+    if progress_file.exists():
+        progress_file.unlink()
 
 
 def generate(cfg):

@@ -2,14 +2,22 @@
 
 Hausarbeit: Quantitativer und qualitativer Vergleich von GANs und Diffusionsmodellen für Gesichtergenerierung.
 
+## 🎉 Neue Features (v2.0)
+
+- ✅ **Auto-Resume**: Diffusion-Generierung setzt automatisch fort bei Unterbrechung
+- ✅ **Progress-Tracking**: Detaillierte Fortschrittsanzeige mit Zeitschätzung
+- ✅ **FFHQ-Download**: Automatisierter Download von Referenzbildern
+- ✅ **Colab-Utilities**: Vereinfachte Backup/Restore-Funktionen
+- ✅ **Progress-Monitoring**: Tools zur Überwachung langer Generierungen
+
 ## Projektstruktur
 
 ```
 .
 ├── configs/                          # Konfigurationsdateien
-│   ├── gan_stylegan3_ffhq_256.yaml              # GAN Produktion
+│   ├── gan_stylegan3_ffhq_256.yaml              # GAN Produktion (500 Samples)
 │   ├── gan_stylegan3_ffhq_256_test.yaml         # GAN Test (10 Samples)
-│   ├── diffusion_guided_ffhq_256.yaml           # Diffusion Produktion
+│   ├── diffusion_guided_ffhq_256.yaml           # Diffusion Produktion (500 Samples)
 │   └── diffusion_guided_ffhq_256_test.yaml      # Diffusion Test (10 Samples)
 ├── data/                             # Reale Bilder für FID/KID Vergleich
 │   └── real_256/
@@ -17,17 +25,25 @@ Hausarbeit: Quantitativer und qualitativer Vergleich von GANs und Diffusionsmode
 │   ├── stylegan3-t-ffhqu-256x256.pkl
 │   └── 256x256_diffusion.pt
 ├── results/                          # Generierte Bilder und Metriken
-│   ├── gan_stylegan3_ffhq_256_test/
+│   ├── gan_stylegan3_ffhq_256/
 │   │   ├── samples/                  # Generierte Bilder
 │   │   ├── meta.json                 # Generierungsstatistiken
-│   │   └── metrics.json              # Evaluierungsmetriken
-│   └── diffusion_guided_ffhq_256_test/
+│   │   └── metrics.json              # Evaluierungsmetriken (nach eval)
+│   └── diffusion_guided_ffhq_256/
+│       ├── samples/
+│       ├── progress.json             # ⭐ NEU: Zwischenfortschritt
+│       ├── meta.json
+│       └── metrics.json
 ├── src/                              # Quellcode
 │   ├── generate_gan.py               # GAN Bildgenerierung
-│   ├── generate_diffusion.py         # Diffusion Bildgenerierung
+│   ├── generate_diffusion.py         # ⭐ Diffusion mit Auto-Resume
 │   ├── eval_fid_kid.py               # Metriken-Berechnung
+│   ├── download_ffhq.py              # ⭐ NEU: FFHQ Dataset Download
+│   ├── check_progress.py             # ⭐ NEU: Progress Monitoring
+│   ├── colab_utils.py                # ⭐ NEU: Colab Helper Functions
 │   ├── config.py                     # Config-Loader
 │   └── utils_io.py                   # I/O Hilfsfunktionen
+├── colab_deployment.ipynb            # ⭐ Optimiertes Colab Notebook
 ├── guided-diffusion/                 # Guided Diffusion Submodul
 └── stylegan3/                        # StyleGAN3 Submodul
 ```
@@ -53,14 +69,43 @@ Falls nicht vorhanden:
 
 ## Verwendung
 
-### Bilder generieren
+### 🚀 Google Colab (Empfohlen)
+
+Das optimierte Notebook `colab_deployment.ipynb` bietet:
+- Automatisches Setup und Model-Download
+- Auto-Resume für lange Diffusion-Generierungen
+- Integriertes Backup/Restore zu Google Drive
+- Progress-Monitoring mit Zeitschätzung
+
+**Quick Start:**
+1. Öffne `colab_deployment.ipynb` in Google Colab
+2. Folge der aktualisierten Schnellstart-Anleitung
+3. Nutze die neuen Utility-Funktionen: `status()`, `progress()`, `backup()`, `restore()`
+
+### 💻 Lokale Verwendung
+
+#### FFHQ Dataset herunterladen
+
+**Automatischer Download (empfohlen):**
+```bash
+# Option 1: Sample Images (~1000 Bilder, ~250MB)
+python src/download_ffhq.py --method samples --count 1000
+
+# Option 2: Anleitung für manuellen Upload anzeigen
+python src/download_ffhq.py --method instructions
+
+# Verify dataset
+python src/download_ffhq.py --verify
+```
+
+#### Bilder generieren
 
 **GAN (StyleGAN3) - Test mit 10 Bildern:**
 ```bash
 python src/generate_gan.py --config configs/gan_stylegan3_ffhq_256_test.yaml
 ```
 
-**GAN (StyleGAN3) - Produktion mit 5000 Bildern:**
+**GAN (StyleGAN3) - Produktion mit 500 Bildern:**
 ```bash
 python src/generate_gan.py --config configs/gan_stylegan3_ffhq_256.yaml
 ```
@@ -70,9 +115,24 @@ python src/generate_gan.py --config configs/gan_stylegan3_ffhq_256.yaml
 python src/generate_diffusion.py --config configs/diffusion_guided_ffhq_256_test.yaml
 ```
 
-**Diffusion (Guided Diffusion) - Produktion mit 5000 Bildern:**
+**Diffusion (Guided Diffusion) - Produktion mit 500 Bildern (mit Auto-Resume):**
 ```bash
+# Einfach mehrfach ausführen bei Unterbrechung - setzt automatisch fort!
 python src/generate_diffusion.py --config configs/diffusion_guided_ffhq_256.yaml
+```
+
+#### ⭐ Progress Monitoring (NEU)
+
+**Fortschritt überwachen während Generierung:**
+```bash
+# Quick summary
+python src/check_progress.py --summary
+
+# Detailed progress with time estimates
+python src/check_progress.py
+
+# Check specific progress file
+python src/check_progress.py --file results/diffusion_guided_ffhq_256/progress.json
 ```
 
 **Fortschritt überwachen:**
@@ -203,35 +263,69 @@ image_size: 256
 truncation_psi: 1.0      # Nur GAN: Qualität vs. Diversität (0.5-1.0)
 ```
 
-## Workflow für Experimente
+## 📋 Workflow für Experimente
 
-**1. Test-Generierung (10 Samples):**
+### Lokaler Workflow
+
+**1. FFHQ Dataset vorbereiten:**
+```bash
+python src/download_ffhq.py --method samples --count 1000
+python src/download_ffhq.py --verify
+```
+
+**2. Test-Generierung (10 Samples):**
 ```bash
 python src/generate_gan.py --config configs/gan_stylegan3_ffhq_256_test.yaml
 python src/generate_diffusion.py --config configs/diffusion_guided_ffhq_256_test.yaml
 ```
 
-**2. Qualitative Prüfung:**
+**3. Qualitative Prüfung:**
 Bilder in `results/*/samples/` ansehen
 
-**3. Produktions-Generierung (5000 Samples):**
+**4. Produktions-Generierung (500 Samples):**
 ```bash
+# GAN (~15 Min auf GPU)
 python src/generate_gan.py --config configs/gan_stylegan3_ffhq_256.yaml
+
+# Diffusion (~17h auf GPU, mit Auto-Resume)
 python src/generate_diffusion.py --config configs/diffusion_guided_ffhq_256.yaml
+
+# In anderem Terminal: Progress überwachen
+python src/check_progress.py
 ```
 
-**4. Metriken berechnen für GAN:**
+**5. Metriken berechnen für GAN:**
 ```bash
 python src/eval_fid_kid.py --real data/real_256 --fake results/gan_stylegan3_ffhq_256/samples --metrics fid,kid,prdc,lpips
 ```
 
-**5. Metriken berechnen für Diffusion:**
+**6. Metriken berechnen für Diffusion:**
 ```bash
 python src/eval_fid_kid.py --real data/real_256 --fake results/diffusion_guided_ffhq_256/samples --metrics fid,kid,prdc,lpips
 ```
 
-**6. Ergebnisse vergleichen:**
+**7. Ergebnisse vergleichen:**
 `metrics.json` Dateien in beiden Result-Ordnern analysieren
+
+### Google Colab Workflow (Empfohlen für lange Läufe)
+
+1. Öffne `colab_deployment.ipynb`
+2. Führe Setup-Zellen aus (Zellen 1-3)
+3. Mount Google Drive & lade Utilities
+4. Test-Generierung durchführen
+5. `backup()` nach GAN-Produktion
+6. Diffusion in mehreren Sessions:
+   - Session 1: Generierung starten → `backup()` vor Timeout
+   - Session 2: `restore()` → Generierung läuft automatisch weiter → `backup()`
+   - Session 3: `restore()` → Fertig stellen
+7. Evaluation durchführen
+8. Final `backup()` erstellen
+
+**Vorteile Colab:**
+- ✅ Kostenlose GPU (T4/V100)
+- ✅ Auto-Resume bei Timeout
+- ✅ Backup zu Google Drive
+- ✅ Keine lokale Hardware nötig
 
 ## Troubleshooting
 
@@ -249,7 +343,49 @@ Werden automatisch deaktiviert durch `os.environ['TORCH_EXTENSIONS_DIR']` in `ge
 ### Lange Generierungszeiten
 - Auf CPU ist die Generierung sehr langsam (mehrere Sekunden pro Bild)
 - Diffusion ist deutlich langsamer als GAN (Hunderte von Denoising-Schritten)
+- ✅ **NEU**: Auto-Resume erlaubt Unterbrechung und Fortsetzung
 - Für schnellere Tests: `num_samples` in Config reduzieren
+
+### Diffusion-Generierung unterbrochen
+
+**Keine Sorge! Auto-Resume aktiviert:**
+
+```bash
+# Einfach nochmal ausführen - setzt automatisch fort
+python src/generate_diffusion.py --config configs/diffusion_guided_ffhq_256.yaml
+
+# Progress checken
+python src/check_progress.py
+```
+
+Das Script:
+- ✅ Erkennt bereits generierte Bilder
+- ✅ Startet bei nächstem Batch
+- ✅ Speichert Progress nach jedem Batch
+- ✅ Keine manuelle Intervention nötig
+
+### Colab Session Timeout
+
+**Im Notebook:**
+```python
+# Vor Timeout
+backup()
+
+# Nach Reconnect
+restore()
+# Dann Generierung neu starten - läuft automatisch weiter!
+```
+
+### FFHQ Download funktioniert nicht
+
+**Alternative Optionen:**
+```bash
+# Option 1: Manuelle Anleitung anzeigen
+python src/download_ffhq.py --method instructions
+
+# Option 2: Eigene Gesichtsbilder verwenden (min. 100 empfohlen)
+# Einfach in data/real_256/ ablegen
+```
 
 ## Systemanforderungen
 
