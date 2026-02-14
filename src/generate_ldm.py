@@ -217,6 +217,26 @@ def generate_ldm(cfg, device, out_dir):
                         print(f"Warning: Converting from {image.mode} to RGB")
                         image = image.convert('RGB')
 
+                    # Color correction for LDM (optional, can be toggled in config)
+                    if cfg.get("apply_color_correction", False):
+                        import numpy as np
+                        from PIL import ImageEnhance
+
+                        # Convert to numpy for analysis
+                        img_array = np.array(image).astype(np.float32)
+
+                        # Check for color cast by analyzing channel means
+                        r_mean, g_mean, b_mean = img_array.mean(axis=(0,1))
+
+                        # If green channel is significantly higher, reduce it
+                        if g_mean > r_mean * 1.1 and g_mean > b_mean * 1.1:
+                            print(f"  Detected green cast (R:{r_mean:.1f}, G:{g_mean:.1f}, B:{b_mean:.1f}), correcting...")
+                            # Reduce green channel proportionally
+                            correction_factor = (r_mean + b_mean) / (2 * g_mean)
+                            img_array[:,:,1] = img_array[:,:,1] * correction_factor
+                            img_array = np.clip(img_array, 0, 255).astype(np.uint8)
+                            image = Image.fromarray(img_array)
+
                     batch_images.append(image)
 
                 # Save PIL images directly
