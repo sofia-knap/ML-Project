@@ -69,7 +69,7 @@ def download_ffhq_thumbnails(output_dir, count=1000):
 
 def download_ffhq_samples(output_dir, count=500):
     """
-    Download sample FFHQ images from GitHub mirrors (smaller, faster)
+    Provides instructions for downloading FFHQ samples (automatic download unreliable)
 
     Args:
         output_dir: Directory to save images
@@ -79,35 +79,71 @@ def download_ffhq_samples(output_dir, count=500):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"\n{'='*60}")
-    print(f"Downloading FFHQ Sample Images")
+    print(f"FFHQ Sample Images - Manual Download Required")
     print(f"{'='*60}")
-    print(f"Target: {count} images (256x256)")
+    print(f"Target: {count} images")
     print(f"Output: {output_dir}")
     print(f"{'='*60}\n")
 
-    # Use NVIDIA's sample FFHQ images (1000 images, ~250MB)
-    sample_url = "https://drive.google.com/uc?export=download&id=1u2xu7bSrWxrbUxk-dT-UvEJq8IjdmNTP"
-    zip_path = output_dir.parent / "ffhq_samples.zip"
+    print("⚠️ Note: Automatic downloads are unreliable due to server restrictions.\n")
+    print("📥 RECOMMENDED DOWNLOAD OPTIONS:\n")
 
-    try:
-        print(f"Downloading FFHQ samples...")
-        download_with_progress(sample_url, zip_path)
+    print("═══════════════════════════════════════════════════════════")
+    print("OPTION 1: Kaggle FFHQ (EASIEST for Colab)")
+    print("═══════════════════════════════════════════════════════════")
+    print("In your Colab notebook, run:\n")
+    print("  !pip install -q kaggle")
+    print("  from google.colab import files")
+    print("  files.upload()  # Upload your kaggle.json")
+    print("  !mkdir -p ~/.kaggle && mv kaggle.json ~/.kaggle/")
+    print("  !chmod 600 ~/.kaggle/kaggle.json")
+    print("  !kaggle datasets download -d greatgamedota/ffhq-face-data-set")
+    print("  !unzip -q ffhq-face-data-set.zip -d data/real_256")
+    print("\n  Get kaggle.json from: https://www.kaggle.com/settings\n")
 
-        print(f"Extracting images...")
-        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-            zip_ref.extractall(output_dir)
+    print("═══════════════════════════════════════════════════════════")
+    print("OPTION 2: Google Drive Upload (RECOMMENDED)")
+    print("═══════════════════════════════════════════════════════════")
+    print("1. Download FFHQ locally from one of these sources:")
+    print("   - https://www.kaggle.com/datasets/greatgamedota/ffhq-face-data-set")
+    print("   - https://github.com/NVlabs/ffhq-dataset")
+    print("   - Or use CelebA-HQ: https://www.kaggle.com/datasets/badasstechie/celebahq-resized-256x256")
+    print("\n2. Upload ~1000 images to your Google Drive")
+    print("\n3. In Colab, mount Drive and copy:")
+    print("   from google.colab import drive")
+    print("   drive.mount('/content/drive')")
+    print("   !cp -r '/content/drive/MyDrive/ffhq_images' data/real_256/")
+    print()
 
-        zip_path.unlink()
+    print("═══════════════════════════════════════════════════════════")
+    print("OPTION 3: Direct Colab Upload (SMALL datasets only)")
+    print("═══════════════════════════════════════════════════════════")
+    print("For ~100-200 images (testing purposes):\n")
+    print("  from google.colab import files")
+    print("  import zipfile")
+    print("  uploaded = files.upload()  # Select your images.zip")
+    print("  !unzip images.zip -d data/real_256/")
+    print()
 
-        image_count = len(list(output_dir.glob("*.png"))) + len(list(output_dir.glob("*.jpg")))
-        print(f"✓ Extracted {image_count} images to {output_dir}")
-        return True
+    print("═══════════════════════════════════════════════════════════")
+    print("OPTION 4: Use any face dataset")
+    print("═══════════════════════════════════════════════════════════")
+    print("Requirements:")
+    print("  ✓ Minimum 100 images (1000+ recommended)")
+    print("  ✓ 256x256 resolution (or will be auto-resized)")
+    print("  ✓ Face-centered images")
+    print("  ✓ JPG or PNG format")
+    print(f"  ✓ Place in: {output_dir}")
+    print()
 
-    except Exception as e:
-        print(f"⚠ Download failed: {e}")
-        print(f"\nAlternative: Manually download from:")
-        print(f"  https://github.com/NVlabs/ffhq-dataset")
-        return False
+    print(f"{'='*60}")
+    print("After downloading, verify with:")
+    print("  python src/download_ffhq.py --verify")
+    print("Or in Colab:")
+    print("  !python src/download_ffhq.py --verify")
+    print(f"{'='*60}\n")
+
+    return False
 
 
 def verify_dataset(data_dir, min_images=100):
