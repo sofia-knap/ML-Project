@@ -9,14 +9,16 @@ device: cuda
 # Backend: LDM (Latent Diffusion Model)
 backend: ldm
 
-# Model: CompVis unconditional LDM for CelebA-HQ (fair comparison with unconditional GAN)
-model_id: "CompVis/ldm-celebahq-256"
+# Model: Stable Diffusion 1.5 with face-specific prompt
+# Note: Switched from CompVis LDM due to color cast and seed reproducibility issues
+sd_model_id: "runwayml/stable-diffusion-v1-5"
 
 # Sampling parameters
-num_inference_steps: 100  # CelebA-HQ LDM needs more steps than SD for quality
+num_inference_steps: 50  # SD is efficient, 50 steps is sufficient
+guidance_scale: 7.5  # Standard SD guidance
 
 # Notes:
-# - Using unconditional LDM for fair comparison with StyleGAN3 (both unconditional)
-# - CelebA-HQ is similar domain to FFHQ (face generation)
-# - ~10x faster than Guided Diffusion
-# - Expected time for 1000 images: ~60-120 minutes
+# - CompVis/ldm-celebahq-256 had unfixable green color cast and seed issues
+# - Stable Diffusion 1.5 is a better model: no color issues, proper seed handling
+# - Using consistent face prompt for all generations (see generate_ldm.py)
+# - Expected time for 1000 images: ~45-90 minutes

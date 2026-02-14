@@ -9,8 +9,9 @@ device: cuda
 # Backend: LDM (Latent Diffusion Model)
 backend: ldm
 
-# Model: CompVis unconditional LDM for CelebA-HQ
-model_id: "CompVis/ldm-celebahq-256"
+# Model: Stable Diffusion 1.5
+sd_model_id: "runwayml/stable-diffusion-v1-5"
 
 # Sampling parameters
 num_inference_steps: 50  # Fast for testing
+guidance_scale: 7.5
