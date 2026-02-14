@@ -39,13 +39,28 @@ def generate_ldm(cfg, device, out_dir):
     print(f"Device: {device}")
     print(f"{'='*60}\n")
 
+    # Determine torch dtype and device for generator
+    use_fp16 = device == "cuda"
+    torch_dtype = torch.float16 if use_fp16 else torch.float32
+
+    # Important: Generator device must match model device
+    # LDMPipeline might place model on CPU internally, so we need to check after loading
+    generator_device = "cpu"  # Will be updated after pipe is loaded
+
     # Load model components
+    use_sd = False
     try:
         from diffusers import LDMPipeline
 
         # Try to load as LDM pipeline first
-        pipe = LDMPipeline.from_pretrained(model_id, torch_dtype=torch.float16 if device == "cuda" else torch.float32)
+        print("Attempting to load CompVis LDM pipeline...")
+        pipe = LDMPipeline.from_pretrained(model_id, torch_dtype=torch_dtype)
         pipe = pipe.to(device)
+
+        # Detect actual device of the model
+        if hasattr(pipe, 'unet'):
+            generator_device = str(next(pipe.unet.parameters()).device)
+        print(f"✓ LDM loaded on device: {generator_device}")
 
     except Exception as e:
         print(f"Could not load as LDMPipeline: {e}")
@@ -57,13 +72,19 @@ def generate_ldm(cfg, device, out_dir):
 
             # Use SD 1.5 as base (has excellent face generation)
             sd_model_id = cfg.get("sd_model_id", "runwayml/stable-diffusion-v1-5")
+            print(f"Loading Stable Diffusion: {sd_model_id}...")
             pipe = StableDiffusionPipeline.from_pretrained(
                 sd_model_id,
-                torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+                torch_dtype=torch_dtype,
                 safety_checker=None,  # Disable for pure generation
                 requires_safety_checker=False
             )
             pipe = pipe.to(device)
+
+            # Detect actual device of the model
+            if hasattr(pipe, 'unet'):
+                generator_device = str(next(pipe.unet.parameters()).device)
+            print(f"✓ SD loaded on device: {generator_device}")
 
             # Set to unconditional mode
             use_sd = True
@@ -119,13 +140,16 @@ def generate_ldm(cfg, device, out_dir):
 
         with torch.no_grad():
             try:
+                # Create generator on correct device
+                generator = torch.Generator(device=generator_device).manual_seed(cfg["seed"] + produced)
+
                 # Try LDM pipeline first
                 if hasattr(pipe, 'unet') and not hasattr(pipe, 'text_encoder'):
                     # Pure LDM pipeline
                     images = pipe(
                         batch_size=cur,
                         num_inference_steps=num_inference_steps,
-                        generator=torch.Generator(device=device).manual_seed(cfg["seed"] + produced),
+                        generator=generator,
                     ).images
                 else:
                     # SD-based pipeline - use minimal prompts for face generation
@@ -136,7 +160,7 @@ def generate_ldm(cfg, device, out_dir):
                         guidance_scale=guidance_scale,
                         height=image_size,
                         width=image_size,
-                        generator=torch.Generator(device=device).manual_seed(cfg["seed"] + produced),
+                        generator=generator,
                     ).images
 
                 # Convert PIL images to tensor
