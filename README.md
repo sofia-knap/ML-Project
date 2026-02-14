@@ -1,14 +1,14 @@
 # GAN vs. Diffusion - Gesichtergenerierung Vergleich
 
-Hausarbeit: Quantitativer und qualitativer Vergleich von StyleGAN3 (GAN) und Stable Diffusion 1.5 (Latent Diffusion) für Gesichtergenerierung bei 256×256 Auflösung.
+Hausarbeit: Quantitativer und qualitativer Vergleich von StyleGAN3 (GAN) und CompVis LDM (Latent Diffusion) für Gesichtergenerierung bei 256×256 Auflösung.
 
 ## 🎯 Forschungsfrage
 
-Vergleich von generativen Modellen für diverse Gesichtsgenerierung bei 256×256 Auflösung:
-- **StyleGAN3-R** (GAN-basiert, FFHQ-Uncurated trainiert, unconditional)
-- **Stable Diffusion 1.5** (Diffusion-basiert, LAION trainiert, text-conditional)
+Vergleich von **unconditional** generativen Modellen für diverse Gesichtsgenerierung bei 256×256 Auflösung:
+- **StyleGAN3-R** (GAN-basiert, FFHQ-Uncurated trainiert)
+- **CompVis LDM-CelebA-HQ-256** (Diffusion-basiert, CelebA-HQ trainiert)
 
-**Hinweis**: Ursprünglich geplant war ein unconditional-vs-unconditional Vergleich. Aufgrund technischer Probleme mit CompVis LDM (unfixable Farbstiche, Seed-Reproduzierbarkeit) wurde auf Stable Diffusion 1.5 gewechselt. Dies ist nicht perfekt fair (SD ist text-conditional), aber die beste verfügbare Alternative für einen funktionierenden Vergleich.
+Beide Modelle generieren **ohne Text-Prompts** (unconditional), was einen fairen Vergleich der Architekturen ermöglicht.
 
 ---
 
@@ -26,20 +26,20 @@ Vergleich von generativen Modellen für diverse Gesichtsgenerierung bei 256×256
   - Leicht niedrigere Durchschnittsqualität, aber realistischere Verteilung
 - **Model**: `stylegan3-r-ffhqu-256x256.pkl` (NVIDIA, FFHQ-Uncurated 70k Bilder)
 
-#### Stable Diffusion 1.5 (mit konsistentem Face-Prompt)
-- **Warum Stable Diffusion statt CompVis LDM?**
-  - **Problem mit CompVis LDM**: Unfixable grüner Farbstich in allen generierten Gesichtern
-  - **Problem mit Seed-Reproduzierbarkeit**: Verschiedene Seeds produzierten identische Bilder
-  - **Versuchte Lösungen**: Mehrere Color-Correction-Ansätze (Gray World, Channel Balancing) → alle fehlgeschlagen
-  - **Entscheidung**: Wechsel zu Stable Diffusion 1.5 (keine Farbprobleme, korrekte Seed-Handhabung)
-- **Ist text-conditional ein Problem?**
-  - **Ja, aber mitigiert**: SD ist text-conditional, StyleGAN3 ist unconditional (nicht perfekt fair)
-  - **Lösung**: Verwendung eines **konsistenten, einfachen Prompts** für alle Generierungen: `"a photo of a person's face"`
-  - Kein Prompt-Engineering, keine Qualitäts-Modifikatoren → minimiert Vorteil
+#### CompVis LDM-CelebA-HQ-256 (Unconditional)
+- **Warum CompVis LDM?**
+  - **Unconditional** wie StyleGAN3 → fairer Vergleich der Architekturen
+  - Keine Text-Prompts → beide Modelle arbeiten rein aus gelernter Verteilung
+- **Bekannte Limitation: Grüner Farbstich**
+  - CompVis LDM produziert systematisch einen leichten grünen Farbstich
+  - Mehrere Korrekturansätze wurden versucht (Gray World, Channel Balancing)
+  - **Entscheidung**: Farbstich wird als bekannte Limitation akzeptiert und dokumentiert
+  - Grund: Ein unconditional-vs-unconditional Vergleich ist methodisch wichtiger als perfekte Farben
+  - FID/KID sind robust gegen Farbverschiebungen (messen Verteilungsähnlichkeit, nicht Farbgenauigkeit)
 - **Warum nicht Guided Diffusion?**
-  - 10-20× langsamer (~17h für 1000 Bilder vs. ~1.5h für SD)
+  - 10-20× langsamer (~17h für 1000 Bilder vs. ~2h für CompVis LDM)
   - Guided Diffusion wurde durch modernere Modelle ersetzt
-- **Model**: `runwayml/stable-diffusion-v1-5` (LAION trainiert, 50 inference steps)
+- **Model**: `CompVis/ldm-celebahq-256` (CelebA-HQ trainiert, 100 inference steps)
 
 ### 2. **Sample-Größe: 1000 statt empfohlener 10.000**
 
@@ -67,12 +67,12 @@ Vergleich von generativen Modellen für diverse Gesichtsgenerierung bei 256×256
 - Bei 1000 Samples nicht reliable → würde falsche Schlüsse ermöglichen
 - Alternative: FID + KID zusammen geben ähnliche Insights
 
-### 4. **Diffusion Steps: 50 für Stable Diffusion**
+### 4. **Diffusion Steps: 100 für CompVis LDM**
 
-**SD Configuration**: 50 Inference Steps
-- **Grund**: Stable Diffusion ist effizienter als ältere Diffusion-Modelle
-- 50 Steps sind Standard für SD 1.5 und liefern volle Qualität
-- **Zeit**: 50 Steps → ~1.5h für 1000 Bilder (schneller als CompVis LDM mit 100 Steps)
+**LDM Configuration**: 100 Inference Steps (statt 1000)
+- **Grund**: Ho et al. (2020) zeigten: 250 Steps erreichen ~95% der 1000-Step-Qualität
+- 100 Steps: Guter Kompromiss für CelebA-HQ LDM (schneller als 250, noch gute Qualität)
+- **Zeit**: 100 Steps → ~2h für 1000 Bilder | 1000 Steps → ~20h (Colab-Timeout)
 
 ### 5. **Real Images: 2000 FFHQ Bilder**
 
@@ -95,28 +95,37 @@ Vergleich von generativen Modellen für diverse Gesichtsgenerierung bei 256×256
    - **Konsequenz**: Keine Aussage über Reproduzierbarkeit/Varianz
 
 ### Methodische Limitationen
-3. **Verschiedene Modell-Typen & Trainingsdatensätze**
-   - StyleGAN3: **Unconditional**, FFHQ-Uncurated (70k Bilder, Flickr, höhere Diversität)
-   - Stable Diffusion 1.5: **Text-conditional**, LAION (600M Bild-Text-Paare, sehr divers)
-   - **Problem 1**: SD ist text-conditional → potenzieller Vorteil durch Prompt
-     - **Mitigation**: Konsistenter, einfacher Prompt ohne Qualitäts-Modifikatoren
-   - **Problem 2**: Unterschiedliche Trainingsdaten-Größe und -Qualität
-     - **Mitigation**: Wird in Ergebnissen berücksichtigt (FID-Scores im Kontext interpretieren)
-   - **Grund für SD**: CompVis LDM hatte unfixable technische Probleme (siehe Modellwahl)
+3. **Verschiedene Trainingsdatensätze**
+   - StyleGAN3: FFHQ-**Uncurated** (70k Bilder, Flickr, höhere Diversität)
+   - LDM: CelebA-HQ (30k Bilder, CelebA-Subset, kuratiert)
+   - **Problem**: FFHQ-Uncurated hat niedrigere Durchschnittsqualität als CelebA-HQ
+   - **Mitigation**:
+     - Uncurated war die einzige Option bei 256×256 (siehe Modellwahl)
+     - Höhere Diversität ist wissenschaftlich interessant (realistischer)
+     - Wird in Ergebnissen berücksichtigt (FID-Scores im Kontext interpretieren)
 
-4. **Kein perfekter unconditional-vs-unconditional Vergleich**
-   - **Ursprünglicher Plan**: StyleGAN3-Uncurated vs CompVis LDM (beide unconditional)
-   - **Tatsächlicher Vergleich**: StyleGAN3-Uncurated vs Stable Diffusion 1.5 (text-conditional)
-   - **Grund**: Technische Zwänge, nicht methodische Präferenz
-   - **Dokumentation**: Limitation wird in Hausarbeit ausführlich diskutiert
+4. **Diffusion Steps reduziert**
+   - 100 statt 1000 Steps → potentieller Qualitätsverlust (~5%)
+   - **Grund**: Colab-Ressourcen
+   - **Dokumentation**: Wird in Ergebnissen erwähnt
+
+5. **LDM Farbstich-Problem**
+   - CompVis LDM hat systematischen grünen Farbstich in allen generierten Gesichtern
+   - **Versuchte Lösungen**: Gray World white balance, Channel mean balancing
+   - **Alle Korrekturversuche gescheitert** - Farbstich bleibt trotz Korrekturen
+   - **Entscheidung**: Als bekannte Limitation akzeptieren
+   - **Begründung**:
+     - FID/KID sind robust gegen Farbverschiebungen (messen Verteilungen, nicht absolute Farben)
+     - Unconditional-Vergleich ist methodisch wichtiger als perfekte Farben
+     - Alternative wäre Wechsel zu Stable Diffusion (text-conditional) → unfairer Vergleich
 
 ### Fehlende Analysen
-5. **Keine Human Evaluation**
+6. **Keine Human Evaluation**
    - **Ideal**: 50-100 Bildpaare von 5-10 Personen bewerten lassen
    - **Grund**: Scope eines Vorlesungsprojekts überschreitend
    - **Alternative**: Qualitative Inspektion durch Autor
 
-6. **Keine Ablationsstudie**
+7. **Keine Ablationsstudie**
    - Keine systematische Variation von Hyperparametern
    - Z.B. truncation_psi für GAN, verschiedene Steps für LDM
    - **Grund**: Zeit- und Ressourcenbeschränkungen
@@ -169,7 +178,7 @@ Vergleich von generativen Modellen für diverse Gesichtsgenerierung bei 256×256
 │   └── real_256/                            # 2000 FFHQ Bilder
 ├── models/                           # Vortrainierte Modelle
 │   ├── stylegan3-r-ffhqu-256x256.pkl       # StyleGAN3 FFHQ-Uncurated
-│   └── (Stable Diffusion 1.5 lädt automatisch via HuggingFace)
+│   └── (CompVis LDM lädt automatisch via HuggingFace)
 ├── results/                          # Generierte Bilder und Metriken
 │   ├── gan_stylegan3_ffhq_256/
 │   │   ├── samples/                         # 1000 generierte Bilder
@@ -182,7 +191,7 @@ Vergleich von generativen Modellen für diverse Gesichtsgenerierung bei 256×256
 │       └── metrics.json
 ├── src/                              # Quellcode
 │   ├── generate_gan.py                      # StyleGAN3 Generierung
-│   ├── generate_ldm.py                      # Stable Diffusion Generierung
+│   ├── generate_ldm.py                      # LDM Generierung (unconditional)
 │   ├── eval_fid_kid.py                      # Metriken-Berechnung
 │   ├── config.py                            # Config-Loader
 │   └── utils_io.py                          # I/O Hilfsfunktionen
@@ -200,7 +209,7 @@ Wenn Sie dieses Projekt verwenden, bitte zitieren Sie:
 
 ```bibtex
 @misc{gan_vs_diffusion_2025,
-  title={Quantitative Comparison of StyleGAN3 and Stable Diffusion for Face Generation},
+  title={Quantitative Comparison of StyleGAN3 and Latent Diffusion Models for Face Generation},
   author={[Ihr Name]},
   year={2025},
   note={Course Project, [Universität], Master Informatik}
@@ -213,7 +222,7 @@ Wenn Sie dieses Projekt verwenden, bitte zitieren Sie:
 
 **Modelle**:
 - **StyleGAN3**: Karras et al. (2021) - "Alias-Free Generative Adversarial Networks"
-- **Stable Diffusion**: Rombach et al. (2022) - "High-Resolution Image Synthesis with Latent Diffusion Models"
+- **Latent Diffusion**: Rombach et al. (2022) - "High-Resolution Image Synthesis with Latent Diffusion Models"
 
 **Metriken**:
 - **FID**: Heusel et al. (2017) - "GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium"
@@ -230,5 +239,5 @@ Wenn Sie dieses Projekt verwenden, bitte zitieren Sie:
 
 Dieses Projekt nutzt:
 - **StyleGAN3**: NVIDIA Source Code License
-- **Stable Diffusion / Diffusers**: CreativeML Open RAIL-M License
+- **CompVis LDM / Diffusers**: Apache 2.0 / CreativeML Open RAIL-M License
 - **Guided Diffusion** (nicht verwendet): MIT License

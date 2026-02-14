@@ -9,9 +9,9 @@ device: cuda
 # Backend: LDM (Latent Diffusion Model)
 backend: ldm
 
-# Model: Stable Diffusion 1.5
-sd_model_id: "runwayml/stable-diffusion-v1-5"
+# Model: CompVis LDM CelebA-HQ (unconditional)
+model_id: "CompVis/ldm-celebahq-256"
 
 # Sampling parameters
-num_inference_steps: 50  # Fast for testing
-guidance_scale: 7.5
+num_inference_steps: 100  # LDM needs more steps than SD
+guidance_scale: 1.0  # No guidance for unconditional model

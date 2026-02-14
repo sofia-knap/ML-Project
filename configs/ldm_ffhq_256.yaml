@@ -9,16 +9,15 @@ device: cuda
 # Backend: LDM (Latent Diffusion Model)
 backend: ldm
 
-# Model: Stable Diffusion 1.5 with face-specific prompt
-# Note: Switched from CompVis LDM due to color cast and seed reproducibility issues
-sd_model_id: "runwayml/stable-diffusion-v1-5"
+# Model: CompVis LDM CelebA-HQ (unconditional)
+model_id: "CompVis/ldm-celebahq-256"
 
 # Sampling parameters
-num_inference_steps: 50  # SD is efficient, 50 steps is sufficient
-guidance_scale: 7.5  # Standard SD guidance
+num_inference_steps: 100  # LDM needs more steps than SD
+guidance_scale: 1.0  # No guidance for unconditional model
 
 # Notes:
-# - CompVis/ldm-celebahq-256 had unfixable green color cast and seed issues
-# - Stable Diffusion 1.5 is a better model: no color issues, proper seed handling
-# - Using consistent face prompt for all generations (see generate_ldm.py)
-# - Expected time for 1000 images: ~45-90 minutes
+# - Unconditional generation (no text prompts) - fair comparison with StyleGAN3
+# - Known issue: Green color cast present in generated images
+# - This is documented as a limitation in the paper
+# - Expected time for 1000 images: ~2 hours
