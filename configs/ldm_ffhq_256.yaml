@@ -1,7 +1,7 @@
 experiment_name: ldm_ffhq_256
 output_dir: results/ldm_ffhq_256
 seed: 42
-num_samples: 500  # Production run
+num_samples: 1000  # Increased for better statistical robustness
 batch_size: 8
 image_size: 256
 device: cuda
@@ -9,15 +9,14 @@ device: cuda
 # Backend: LDM (Latent Diffusion Model)
 backend: ldm
 
-# Model: Stable Diffusion 1.5 (excellent for faces)
-sd_model_id: "runwayml/stable-diffusion-v1-5"
+# Model: CompVis unconditional LDM for CelebA-HQ (fair comparison with unconditional GAN)
+model_id: "CompVis/ldm-celebahq-256"
 
 # Sampling parameters
-num_inference_steps: 50  # Good balance between quality and speed for production
-guidance_scale: 7.5  # Standard SD guidance (higher = more prompt adherence)
+num_inference_steps: 100  # CelebA-HQ LDM needs more steps than SD for quality
 
 # Notes:
-# - Stable Diffusion is ~10-20x faster than Guided Diffusion
-# - Expected time for 500 images: ~45-90 minutes (vs 6-17 hours for Guided Diffusion)
-# - Much better quality for faces with proper prompts
-# - Uses negative prompts to avoid artifacts
+# - Using unconditional LDM for fair comparison with StyleGAN3 (both unconditional)
+# - CelebA-HQ is similar domain to FFHQ (face generation)
+# - ~10x faster than Guided Diffusion
+# - Expected time for 1000 images: ~60-120 minutes

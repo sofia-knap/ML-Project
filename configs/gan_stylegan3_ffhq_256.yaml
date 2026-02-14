@@ -1,7 +1,7 @@
 experiment_name: gan_stylegan3_ffhq_256
 output_dir: results/gan_stylegan3_ffhq_256
 seed: 42
-num_samples: 500  # Reduced to match diffusion sample count for fair comparison
+num_samples: 1000  # Increased for better statistical robustness
 batch_size: 16
 image_size: 256
 device: cuda  # Use GPU for much faster generation
@@ -10,6 +10,6 @@ device: cuda  # Use GPU for much faster generation
 backend: stylegan3
 
 # Path to a local .pkl model file (StyleGAN3)
-# Verwende ffhqu (uncurated) für fairen Vergleich
-model_path: "models/stylegan3-t-ffhqu-256x256.pkl"
+# Using FFHQ Regular (not uncurated) for fair comparison with LDM trained on CelebA-HQ
+model_path: "models/stylegan3-r-ffhq-256x256.pkl"
 

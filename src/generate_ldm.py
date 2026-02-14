@@ -43,37 +43,62 @@ def generate_ldm(cfg, device, out_dir):
     use_fp16 = device == "cuda"
     torch_dtype = torch.float16 if use_fp16 else torch.float32
 
-    # Load model components - Use Stable Diffusion directly (more reliable than CompVis LDM)
-    use_sd = True
-    print("Loading Stable Diffusion for face generation...")
+    # Determine which model to use based on config
+    sd_model_id = cfg.get("sd_model_id", None)
+    use_sd = sd_model_id is not None  # Use SD if sd_model_id is specified
 
-    try:
-        from diffusers import StableDiffusionPipeline
+    if use_sd:
+        # Use Stable Diffusion (text-conditional)
+        print("Loading Stable Diffusion for text-conditional generation...")
+        try:
+            from diffusers import StableDiffusionPipeline
+            print(f"Model: {sd_model_id}")
 
-        # Use SD 1.5 as base (has excellent face generation)
-        sd_model_id = cfg.get("sd_model_id", "runwayml/stable-diffusion-v1-5")
-        print(f"Model: {sd_model_id}")
+            pipe = StableDiffusionPipeline.from_pretrained(
+                sd_model_id,
+                torch_dtype=torch_dtype,
+                safety_checker=None,  # Disable for pure generation
+                requires_safety_checker=False
+            )
+            pipe = pipe.to(device)
 
-        pipe = StableDiffusionPipeline.from_pretrained(
-            sd_model_id,
-            torch_dtype=torch_dtype,
-            safety_checker=None,  # Disable for pure generation
-            requires_safety_checker=False
-        )
-        pipe = pipe.to(device)
+            # Enable memory optimizations for Colab
+            if device == "cuda":
+                try:
+                    pipe.enable_attention_slicing()
+                    print("✓ Attention slicing enabled (saves memory)")
+                except:
+                    pass
 
-        # Enable memory optimizations for Colab
-        if device == "cuda":
-            try:
-                pipe.enable_attention_slicing()
-                print("✓ Attention slicing enabled (saves memory)")
-            except:
-                pass
+            print(f"✓ Stable Diffusion loaded successfully on {device}")
 
-        print(f"✓ Stable Diffusion loaded successfully on {device}")
+        except Exception as e:
+            raise SystemExit(f"Failed to load Stable Diffusion model: {e}")
+    else:
+        # Use CompVis LDM (unconditional)
+        print("Loading CompVis LDM for unconditional generation...")
+        try:
+            from diffusers import LDMPipeline
+            print(f"Model: {model_id}")
 
-    except Exception as e:
-        raise SystemExit(f"Failed to load Stable Diffusion model: {e}")
+            pipe = LDMPipeline.from_pretrained(
+                model_id,
+                torch_dtype=torch_dtype
+            )
+            pipe = pipe.to(device)
+
+            # Enable memory optimizations for Colab
+            if device == "cuda":
+                try:
+                    pipe.enable_attention_slicing()
+                    print("✓ Attention slicing enabled (saves memory)")
+                except:
+                    pass
+
+            print(f"✓ CompVis LDM loaded successfully on {device}")
+
+        except Exception as e:
+            raise SystemExit(f"Failed to load CompVis LDM model: {e}")
 
     # Check for existing images to resume generation
     existing_images = sorted([p for p in out_dir.glob("*.png")])
@@ -108,14 +133,16 @@ def generate_ldm(cfg, device, out_dir):
     # Save progress periodically
     progress_file = Path(cfg["output_dir"]) / "progress.json"
 
-    # Base prompt for consistent face generation - very specific!
-    base_prompt = "a centered portrait photograph of a person's face, professional headshot, neutral expression, looking at camera, detailed facial features, photorealistic, studio lighting, high quality, sharp focus, 8k"
-
-    # Strong negative prompt to avoid non-face outputs
-    negative_prompt = "full body, multiple people, hands, arms, torso, landscape, abstract, blurry, low quality, distorted, deformed, disfigured, bad anatomy, ugly, mutation, extra limbs, text, watermark, cropped face, side view, profile"
-
-    print(f"\nUsing prompt: {base_prompt}")
-    print(f"Negative prompt: {negative_prompt}\n")
+    # Configure prompts based on model type
+    if use_sd:
+        # Stable Diffusion uses text prompts
+        base_prompt = "a centered portrait photograph of a person's face, professional headshot, neutral expression, looking at camera, detailed facial features, photorealistic, studio lighting, high quality, sharp focus, 8k"
+        negative_prompt = "full body, multiple people, hands, arms, torso, landscape, abstract, blurry, low quality, distorted, deformed, disfigured, bad anatomy, ugly, mutation, extra limbs, text, watermark, cropped face, side view, profile"
+        print(f"\nUsing prompt: {base_prompt}")
+        print(f"Negative prompt: {negative_prompt}\n")
+    else:
+        # CompVis LDM is unconditional (no prompts)
+        print("\nUsing unconditional generation (no prompts)\n")
 
     while produced < num_samples:
         cur = min(batch_size, num_samples - produced)
@@ -131,15 +158,24 @@ def generate_ldm(cfg, device, out_dir):
                     generator = torch.Generator(device=device).manual_seed(img_seed)
 
                     # Generate single image
-                    image = pipe(
-                        prompt=base_prompt,
-                        negative_prompt=negative_prompt,
-                        num_inference_steps=num_inference_steps,
-                        guidance_scale=guidance_scale,
-                        height=image_size,
-                        width=image_size,
-                        generator=generator,
-                    ).images[0]
+                    if use_sd:
+                        # Stable Diffusion generation (text-conditional)
+                        image = pipe(
+                            prompt=base_prompt,
+                            negative_prompt=negative_prompt,
+                            num_inference_steps=num_inference_steps,
+                            guidance_scale=guidance_scale,
+                            height=image_size,
+                            width=image_size,
+                            generator=generator,
+                        ).images[0]
+                    else:
+                        # CompVis LDM generation (unconditional)
+                        image = pipe(
+                            batch_size=1,
+                            num_inference_steps=num_inference_steps,
+                            generator=generator,
+                        ).images[0]
 
                     batch_images.append(image)
 
