@@ -20,7 +20,7 @@ gd_config:
   attention_resolutions: "32,16,8"
   dropout: 0.1
   learn_sigma: true
-  class_cond: true
+  class_cond: false  # Changed: FFHQ model is unconditional!
   num_heads: 4
   num_head_channels: 64
   num_heads_upsample: -1
