@@ -185,19 +185,41 @@ def generate_ldm(cfg, device, out_dir):
                             generator=generator,
                         ).images[0]
 
-                    # Debug: Check image mode and statistics
-                    if produced == starting_count and i == 0:  # First image only
-                        import numpy as np
-                        img_array = np.array(image)
-                        print(f"Debug: Image mode: {image.mode}")
-                        print(f"Debug: Image shape: {img_array.shape}")
-                        print(f"Debug: Value range: [{img_array.min()}, {img_array.max()}]")
-                        print(f"Debug: Mean per channel: {img_array.mean(axis=(0,1))}")
-
-                    # Ensure image is in RGB mode and properly normalized
+                    # Ensure image is in RGB mode
                     if image.mode != 'RGB':
                         print(f"Warning: Converting from {image.mode} to RGB")
                         image = image.convert('RGB')
+
+                    # Fix green color cast from CompVis LDM
+                    # The model has a systematic bias: green channel is ~27 points too high
+                    # Observed means: R=94, G=121, B=98
+                    import numpy as np
+                    from PIL import Image as PILImage
+
+                    img_array = np.array(image, dtype=np.float32)
+
+                    # Calculate current channel means
+                    current_means = img_array.mean(axis=(0, 1))
+
+                    # Debug output for first image
+                    if produced == starting_count and i == 0:
+                        print(f"Before correction - Mean per channel: {current_means}")
+
+                    # Target: all channels should have the same mean (average of all three)
+                    target_mean = current_means.mean()
+
+                    # Adjust each channel to the target mean
+                    for c in range(3):
+                        img_array[:, :, c] = img_array[:, :, c] - current_means[c] + target_mean
+
+                    # Debug output for first image
+                    if produced == starting_count and i == 0:
+                        corrected_means = img_array.mean(axis=(0, 1))
+                        print(f"After correction - Mean per channel: {corrected_means}")
+
+                    # Clip to valid range [0, 255] and convert back to uint8
+                    img_array = np.clip(img_array, 0, 255).astype(np.uint8)
+                    image = PILImage.fromarray(img_array)
 
                     batch_images.append(image)
 
