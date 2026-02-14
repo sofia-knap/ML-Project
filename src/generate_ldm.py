@@ -45,7 +45,7 @@ def generate_ldm(cfg, device, out_dir):
 
     # Important: Generator device must match model device
     # LDMPipeline might place model on CPU internally, so we need to check after loading
-    generator_device = "cpu"  # Will be updated after pipe is loaded
+    generator_device = torch.device("cpu")  # Will be updated after pipe is loaded
 
     # Load model components
     use_sd = False
@@ -57,9 +57,9 @@ def generate_ldm(cfg, device, out_dir):
         pipe = LDMPipeline.from_pretrained(model_id, torch_dtype=torch_dtype)
         pipe = pipe.to(device)
 
-        # Detect actual device of the model
+        # Detect actual device of the model - MUST be torch.device object, not string
         if hasattr(pipe, 'unet'):
-            generator_device = str(next(pipe.unet.parameters()).device)
+            generator_device = next(pipe.unet.parameters()).device
         print(f"✓ LDM loaded on device: {generator_device}")
 
     except Exception as e:
@@ -81,9 +81,9 @@ def generate_ldm(cfg, device, out_dir):
             )
             pipe = pipe.to(device)
 
-            # Detect actual device of the model
+            # Detect actual device of the model - MUST be torch.device object, not string
             if hasattr(pipe, 'unet'):
-                generator_device = str(next(pipe.unet.parameters()).device)
+                generator_device = next(pipe.unet.parameters()).device
             print(f"✓ SD loaded on device: {generator_device}")
 
             # Set to unconditional mode
@@ -140,8 +140,11 @@ def generate_ldm(cfg, device, out_dir):
 
         with torch.no_grad():
             try:
-                # Create generator on correct device
-                generator = torch.Generator(device=generator_device).manual_seed(cfg["seed"] + produced)
+                # Create generator on correct device (convert torch.device to string for torch.Generator)
+                gen_device_str = str(generator_device).split(':')[0]  # "cuda:0" -> "cuda"
+                generator = torch.Generator(device=gen_device_str).manual_seed(cfg["seed"] + produced)
+
+                print(f"DEBUG: Model device: {generator_device}, Generator device: {gen_device_str}")
 
                 # Try LDM pipeline first
                 if hasattr(pipe, 'unet') and not hasattr(pipe, 'text_encoder'):
