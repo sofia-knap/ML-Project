@@ -39,13 +39,20 @@ def generate_ldm(cfg, device, out_dir):
     print(f"Device: {device}")
     print(f"{'='*60}\n")
 
-    # Determine torch dtype and device for generator
-    use_fp16 = device == "cuda"
-    torch_dtype = torch.float16 if use_fp16 else torch.float32
-
     # Determine which model to use based on config
     sd_model_id = cfg.get("sd_model_id", None)
     use_sd = sd_model_id is not None  # Use SD if sd_model_id is specified
+
+    # Determine torch dtype based on model type
+    # Note: CompVis LDM has issues with float16, use float32
+    if use_sd:
+        # Stable Diffusion works well with float16
+        use_fp16 = device == "cuda"
+        torch_dtype = torch.float16 if use_fp16 else torch.float32
+    else:
+        # CompVis LDM: use float32 to avoid mixed precision errors
+        torch_dtype = torch.float32
+        print(f"Using float32 for CompVis LDM (float16 causes type mismatches)")
 
     if use_sd:
         # Use Stable Diffusion (text-conditional)
