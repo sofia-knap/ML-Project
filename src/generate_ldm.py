@@ -143,10 +143,11 @@ def generate_ldm(cfg, device, out_dir):
     # Configure prompts based on model type
     if use_sd:
         # Stable Diffusion uses text prompts
-        base_prompt = "a centered portrait photograph of a person's face, professional headshot, neutral expression, looking at camera, detailed facial features, photorealistic, studio lighting, high quality, sharp focus, 8k"
-        negative_prompt = "full body, multiple people, hands, arms, torso, landscape, abstract, blurry, low quality, distorted, deformed, disfigured, bad anatomy, ugly, mutation, extra limbs, text, watermark, cropped face, side view, profile"
-        print(f"\nUsing prompt: {base_prompt}")
-        print(f"Negative prompt: {negative_prompt}\n")
+        # Use minimal prompt for fair comparison with unconditional StyleGAN3
+        base_prompt = "a photo of a person's face"
+        negative_prompt = ""  # No negative prompt for fairness
+        print(f"\nUsing minimal prompt: '{base_prompt}'")
+        print(f"No negative prompt (for fair comparison)\n")
     else:
         # CompVis LDM is unconditional (no prompts)
         print("\nUsing unconditional generation (no prompts)\n")
