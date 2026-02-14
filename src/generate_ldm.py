@@ -154,8 +154,9 @@ def generate_ldm(cfg, device, out_dir):
                 batch_images = []
                 for i in range(cur):
                     # Create unique generator for each image
+                    # Note: Generator must be on CPU, even if model is on CUDA
                     img_seed = cfg["seed"] + produced + i
-                    generator = torch.Generator(device=device).manual_seed(img_seed)
+                    generator = torch.Generator(device="cpu").manual_seed(img_seed)
 
                     # Generate single image
                     if use_sd:
