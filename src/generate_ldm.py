@@ -190,35 +190,38 @@ def generate_ldm(cfg, device, out_dir):
                         print(f"Warning: Converting from {image.mode} to RGB")
                         image = image.convert('RGB')
 
-                    # Fix green color cast from CompVis LDM
-                    # The model has a systematic bias: green channel is ~27 points too high
-                    # Observed means: R=94, G=121, B=98
+                    # Fix green color cast using Gray World white balance assumption
+                    # CompVis LDM has systematic green tint that simple channel balancing doesn't fix
                     import numpy as np
                     from PIL import Image as PILImage
 
+                    # Convert PIL to numpy array
                     img_array = np.array(image, dtype=np.float32)
 
-                    # Calculate current channel means
-                    current_means = img_array.mean(axis=(0, 1))
-
-                    # Debug output for first image
                     if produced == starting_count and i == 0:
-                        print(f"Before correction - Mean per channel: {current_means}")
+                        print(f"Before correction - Mean per channel: {img_array.mean(axis=(0,1))}")
 
-                    # Target: all channels should have the same mean (average of all three)
-                    target_mean = current_means.mean()
+                    # Gray World white balance: scale each channel so average is neutral gray
+                    # This assumes the average color in the scene should be gray
+                    avg_color = img_array.mean(axis=(0, 1))
+                    gray_value = avg_color.mean()
 
-                    # Adjust each channel to the target mean
+                    # Scale factors for each channel
+                    scale_factors = gray_value / avg_color
+
+                    # Apply scaling
                     for c in range(3):
-                        img_array[:, :, c] = img_array[:, :, c] - current_means[c] + target_mean
+                        img_array[:, :, c] = img_array[:, :, c] * scale_factors[c]
 
-                    # Debug output for first image
+                    # Clip to valid range
+                    img_array = np.clip(img_array, 0, 255)
+
                     if produced == starting_count and i == 0:
-                        corrected_means = img_array.mean(axis=(0, 1))
-                        print(f"After correction - Mean per channel: {corrected_means}")
+                        print(f"After white balance - Mean per channel: {img_array.mean(axis=(0,1))}")
+                        print(f"Scale factors applied: R={scale_factors[0]:.3f}, G={scale_factors[1]:.3f}, B={scale_factors[2]:.3f}")
 
-                    # Clip to valid range [0, 255] and convert back to uint8
-                    img_array = np.clip(img_array, 0, 255).astype(np.uint8)
+                    # Convert back to uint8 and PIL Image
+                    img_array = img_array.astype(np.uint8)
                     image = PILImage.fromarray(img_array)
 
                     batch_images.append(image)
