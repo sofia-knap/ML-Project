@@ -9,19 +9,15 @@ device: cuda
 # Backend: LDM (Latent Diffusion Model)
 backend: ldm
 
-# LDM model options:
-# Option 1: CompVis LDM (if available)
-model_id: "CompVis/ldm-celebahq-256"
-
-# Option 2: Stable Diffusion (fallback, excellent for faces)
-# model_id: "runwayml/stable-diffusion-v1-5"
+# Model: Stable Diffusion 1.5 (excellent for faces)
 sd_model_id: "runwayml/stable-diffusion-v1-5"
 
 # Sampling parameters
-num_inference_steps: 100  # Good balance between quality and speed for production
-guidance_scale: 1.0  # Unconditional generation
+num_inference_steps: 50  # Good balance between quality and speed for production
+guidance_scale: 7.5  # Standard SD guidance (higher = more prompt adherence)
 
 # Notes:
-# - LDM is ~10-20x faster than Guided Diffusion
-# - Expected time for 500 images: 30-60 minutes (vs 6-17 hours for Guided Diffusion)
-# - Quality should be significantly better for faces
+# - Stable Diffusion is ~10-20x faster than Guided Diffusion
+# - Expected time for 500 images: ~45-90 minutes (vs 6-17 hours for Guided Diffusion)
+# - Much better quality for faces with proper prompts
+# - Uses negative prompts to avoid artifacts
