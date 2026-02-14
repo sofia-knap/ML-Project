@@ -13,14 +13,10 @@ backend: ldm
 model_id: "CompVis/ldm-celebahq-256"
 
 # Sampling parameters
-num_inference_steps: 200  # Increased for better color quality
+num_inference_steps: 200  # Official recommendation from Hugging Face
 guidance_scale: 1.0  # No guidance for unconditional model
-
-# Scheduler options (can be changed in generate_ldm.py)
-# Options: DDIM (default), PNDM, DPMSolverMultistep
-scheduler: "PNDM"  # Default scheduler
 
 # Notes:
 # - Unconditional generation (no text prompts) - fair comparison with StyleGAN3
-# - Increased inference steps improve color distribution and image quality
-# - Expected time for 1000 images: ~3-4 hours (doubled due to more steps)
+# - Uses official DiffusionPipeline implementation from Hugging Face
+# - Expected time for 1000 images: ~3-4 hours

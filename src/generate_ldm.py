@@ -84,31 +84,16 @@ def generate_ldm(cfg, device, out_dir):
         except Exception as e:
             raise SystemExit(f"Failed to load Stable Diffusion model: {e}")
     else:
-        # Use CompVis LDM (unconditional)
+        # Use CompVis LDM (unconditional) - Official Hugging Face implementation
         print("Loading CompVis LDM for unconditional generation...")
+        print("Using official DiffusionPipeline from Hugging Face")
         try:
-            from diffusers import LDMPipeline
+            from diffusers import DiffusionPipeline
             print(f"Model: {model_id}")
 
-            pipe = LDMPipeline.from_pretrained(
-                model_id,
-                torch_dtype=torch_dtype
-            )
+            # Official way from https://huggingface.co/CompVis/ldm-celebahq-256
+            pipe = DiffusionPipeline.from_pretrained(model_id)
             pipe = pipe.to(device)
-
-            # Configure scheduler for better color quality
-            if scheduler_type != "DDIM":
-                print(f"Switching scheduler from DDIM to {scheduler_type}...")
-                if scheduler_type == "PNDM":
-                    from diffusers import PNDMScheduler
-                    pipe.scheduler = PNDMScheduler.from_config(pipe.scheduler.config)
-                    print("✓ PNDM scheduler loaded (better color stability)")
-                elif scheduler_type == "DPMSolverMultistep":
-                    from diffusers import DPMSolverMultistepScheduler
-                    pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
-                    print("✓ DPM-Solver++ scheduler loaded (faster convergence)")
-                else:
-                    print(f"⚠ Unknown scheduler '{scheduler_type}', using default DDIM")
 
             # Enable memory optimizations for Colab
             if device == "cuda":
@@ -204,38 +189,14 @@ def generate_ldm(cfg, device, out_dir):
                         ).images[0]
                     else:
                         # CompVis LDM generation (unconditional)
-                        # CRITICAL: Pass generator to ensure different images each time
-                        image = pipe(
-                            batch_size=1,
-                            num_inference_steps=num_inference_steps,
-                            generator=generator,
-                            output_type="pil"
-                        ).images[0]
+                        # Official Hugging Face implementation
+                        result = pipe(num_inference_steps=num_inference_steps, generator=generator)
+                        image = result["sample"][0]
 
                     # Ensure image is in RGB mode
                     if image.mode != 'RGB':
                         print(f"Warning: Converting from {image.mode} to RGB")
                         image = image.convert('RGB')
-
-                    # Color correction for LDM (optional, can be toggled in config)
-                    if cfg.get("apply_color_correction", False):
-                        import numpy as np
-                        from PIL import ImageEnhance
-
-                        # Convert to numpy for analysis
-                        img_array = np.array(image).astype(np.float32)
-
-                        # Check for color cast by analyzing channel means
-                        r_mean, g_mean, b_mean = img_array.mean(axis=(0,1))
-
-                        # If green channel is significantly higher, reduce it
-                        if g_mean > r_mean * 1.1 and g_mean > b_mean * 1.1:
-                            print(f"  Detected green cast (R:{r_mean:.1f}, G:{g_mean:.1f}, B:{b_mean:.1f}), correcting...")
-                            # Reduce green channel proportionally
-                            correction_factor = (r_mean + b_mean) / (2 * g_mean)
-                            img_array[:,:,1] = img_array[:,:,1] * correction_factor
-                            img_array = np.clip(img_array, 0, 255).astype(np.uint8)
-                            image = Image.fromarray(img_array)
 
                     batch_images.append(image)
 
