@@ -187,10 +187,11 @@ def generate_ldm(cfg, device, out_dir):
 
                     batch_images.append(image)
 
-                # Convert PIL images to tensor
-                images = batch_images
-                batch = torch.stack([to_tensor(img) for img in images])
-                save_batch_images(batch, out_dir, produced)
+                # Save PIL images directly (CompVis LDM may have different normalization)
+                # This avoids potential color space issues from tensor conversion
+                for i, pil_img in enumerate(batch_images):
+                    fname = out_dir / f"{produced + i:06d}.png"
+                    pil_img.save(fname)
 
             except Exception as e:
                 print(f"Error generating batch: {e}")
