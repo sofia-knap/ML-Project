@@ -163,7 +163,8 @@ def generate_ldm(cfg, device, out_dir):
                 for i in range(cur):
                     # Create unique generator for each image
                     # Note: Generator must be on CPU, even if model is on CUDA
-                    img_seed = cfg["seed"] + produced + i
+                    # Use absolute index (starting_count + produced) to ensure unique seeds even when resuming
+                    img_seed = cfg["seed"] + starting_count + (produced - starting_count) + i
                     generator = torch.Generator(device="cpu").manual_seed(img_seed)
 
                     # Generate single image
@@ -190,6 +191,32 @@ def generate_ldm(cfg, device, out_dir):
                     if image.mode != 'RGB':
                         print(f"Warning: Converting from {image.mode} to RGB")
                         image = image.convert('RGB')
+
+                    # Apply color correction for CompVis LDM (fixes green cast)
+                    if not use_sd:
+                        import numpy as np
+                        img_array = np.array(image).astype(np.float32)
+
+                        # Gray World white balance algorithm
+                        # Calculate mean for each channel
+                        r_mean = img_array[:,:,0].mean()
+                        g_mean = img_array[:,:,1].mean()
+                        b_mean = img_array[:,:,2].mean()
+
+                        # Calculate global mean
+                        gray = (r_mean + g_mean + b_mean) / 3.0
+
+                        # Calculate scaling factors
+                        r_scale = gray / (r_mean + 1e-6)
+                        g_scale = gray / (g_mean + 1e-6)
+                        b_scale = gray / (b_mean + 1e-6)
+
+                        # Apply scaling and clip
+                        img_array[:,:,0] = np.clip(img_array[:,:,0] * r_scale, 0, 255)
+                        img_array[:,:,1] = np.clip(img_array[:,:,1] * g_scale, 0, 255)
+                        img_array[:,:,2] = np.clip(img_array[:,:,2] * b_scale, 0, 255)
+
+                        image = Image.fromarray(img_array.astype(np.uint8))
 
                     batch_images.append(image)
 
