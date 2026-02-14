@@ -30,12 +30,14 @@ def generate_ldm(cfg, device, out_dir):
     model_id = cfg.get("model_id", "CompVis/ldm-celebahq-256")
     num_inference_steps = cfg.get("num_inference_steps", 200)
     guidance_scale = cfg.get("guidance_scale", 1.0)  # Unconditional by default
+    scheduler_type = cfg.get("scheduler", "DDIM")  # DDIM, PNDM, or DPMSolverMultistep
 
     print(f"\n{'='*60}")
     print(f"Loading Latent Diffusion Model: {model_id}")
     print(f"{'='*60}")
     print(f"Image size: {image_size}x{image_size}")
     print(f"Inference steps: {num_inference_steps}")
+    print(f"Scheduler: {scheduler_type}")
     print(f"Device: {device}")
     print(f"{'='*60}\n")
 
@@ -93,6 +95,20 @@ def generate_ldm(cfg, device, out_dir):
                 torch_dtype=torch_dtype
             )
             pipe = pipe.to(device)
+
+            # Configure scheduler for better color quality
+            if scheduler_type != "DDIM":
+                print(f"Switching scheduler from DDIM to {scheduler_type}...")
+                if scheduler_type == "PNDM":
+                    from diffusers import PNDMScheduler
+                    pipe.scheduler = PNDMScheduler.from_config(pipe.scheduler.config)
+                    print("✓ PNDM scheduler loaded (better color stability)")
+                elif scheduler_type == "DPMSolverMultistep":
+                    from diffusers import DPMSolverMultistepScheduler
+                    pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
+                    print("✓ DPM-Solver++ scheduler loaded (faster convergence)")
+                else:
+                    print(f"⚠ Unknown scheduler '{scheduler_type}', using default DDIM")
 
             # Enable memory optimizations for Colab
             if device == "cuda":

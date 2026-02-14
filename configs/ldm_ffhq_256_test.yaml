@@ -13,5 +13,8 @@ backend: ldm
 model_id: "CompVis/ldm-celebahq-256"
 
 # Sampling parameters
-num_inference_steps: 100  # LDM needs more steps than SD
+num_inference_steps: 200  # Increased for better color quality
 guidance_scale: 1.0  # No guidance for unconditional model
+
+# Scheduler options (can be changed in generate_ldm.py)
+scheduler: "DDIM"  # Default scheduler
