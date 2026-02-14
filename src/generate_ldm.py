@@ -185,10 +185,23 @@ def generate_ldm(cfg, device, out_dir):
                             generator=generator,
                         ).images[0]
 
+                    # Debug: Check image mode and statistics
+                    if produced == starting_count and i == 0:  # First image only
+                        import numpy as np
+                        img_array = np.array(image)
+                        print(f"Debug: Image mode: {image.mode}")
+                        print(f"Debug: Image shape: {img_array.shape}")
+                        print(f"Debug: Value range: [{img_array.min()}, {img_array.max()}]")
+                        print(f"Debug: Mean per channel: {img_array.mean(axis=(0,1))}")
+
+                    # Ensure image is in RGB mode and properly normalized
+                    if image.mode != 'RGB':
+                        print(f"Warning: Converting from {image.mode} to RGB")
+                        image = image.convert('RGB')
+
                     batch_images.append(image)
 
-                # Save PIL images directly (CompVis LDM may have different normalization)
-                # This avoids potential color space issues from tensor conversion
+                # Save PIL images directly
                 for i, pil_img in enumerate(batch_images):
                     fname = out_dir / f"{produced + i:06d}.png"
                     pil_img.save(fname)
