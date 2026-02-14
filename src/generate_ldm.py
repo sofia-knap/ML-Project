@@ -165,8 +165,14 @@ def generate_ldm(cfg, device, out_dir):
                     # Use absolute index to ensure unique seeds even when resuming
                     img_seed = cfg["seed"] + produced + i
 
-                    # CRITICAL: Create generator on same device as model for deterministic behavior
-                    generator = torch.Generator(device=device).manual_seed(img_seed)
+                    # CRITICAL: CompVis LDM requires CPU generator, but Stable Diffusion can use CUDA
+                    # The key is to use unique seeds for each image
+                    if use_sd:
+                        # Stable Diffusion can use device-specific generator
+                        generator = torch.Generator(device=device).manual_seed(img_seed)
+                    else:
+                        # CompVis LDM requires CPU generator
+                        generator = torch.Generator(device="cpu").manual_seed(img_seed)
 
                     # Generate single image
                     if use_sd:
@@ -182,10 +188,12 @@ def generate_ldm(cfg, device, out_dir):
                         ).images[0]
                     else:
                         # CompVis LDM generation (unconditional)
+                        # CRITICAL: Pass generator to ensure different images each time
                         image = pipe(
                             batch_size=1,
                             num_inference_steps=num_inference_steps,
                             generator=generator,
+                            output_type="pil"
                         ).images[0]
 
                     # Ensure image is in RGB mode
@@ -196,43 +204,35 @@ def generate_ldm(cfg, device, out_dir):
                     # Apply aggressive color correction for CompVis LDM (fixes green cast)
                     if not use_sd:
                         import numpy as np
-                        import cv2
+                        from PIL import ImageEnhance
+
                         img_array = np.array(image).astype(np.float32)
 
-                        # IMPROVED: Stronger color correction with LAB color space
-                        # Convert to LAB color space for better color manipulation
-                        img_lab = cv2.cvtColor(img_array.astype(np.uint8), cv2.COLOR_RGB2LAB)
+                        # STEP 1: Reduce green cast by shifting color channels
+                        # CompVis LDM has a known green/cyan cast issue
+                        # Reduce green channel intensity and boost red/blue
+                        img_array[:,:,0] = np.clip(img_array[:,:,0] * 1.15, 0, 255)  # Boost red
+                        img_array[:,:,1] = np.clip(img_array[:,:,1] * 0.92, 0, 255)  # Reduce green
+                        img_array[:,:,2] = np.clip(img_array[:,:,2] * 1.08, 0, 255)  # Boost blue slightly
 
-                        # Split channels
-                        l, a, b = cv2.split(img_lab)
-
-                        # Apply CLAHE to L-channel for better contrast
-                        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
-                        l = clahe.apply(l)
-
-                        # Reduce green cast: shift A channel (green-red axis) towards red
-                        # A channel: low values = green, high values = red
-                        a = np.clip(a.astype(np.float32) + 8, 0, 255).astype(np.uint8)
-
-                        # Merge back and convert to RGB
-                        img_lab = cv2.merge([l, a, b])
-                        img_corrected = cv2.cvtColor(img_lab, cv2.COLOR_LAB2RGB)
-
-                        # Additional Gray World correction for final balance
-                        r_mean = img_corrected[:,:,0].mean()
-                        g_mean = img_corrected[:,:,1].mean()
-                        b_mean = img_corrected[:,:,2].mean()
+                        # STEP 2: Gray World white balance for final correction
+                        r_mean = img_array[:,:,0].mean()
+                        g_mean = img_array[:,:,1].mean()
+                        b_mean = img_array[:,:,2].mean()
                         gray = (r_mean + g_mean + b_mean) / 3.0
 
                         r_scale = gray / (r_mean + 1e-6)
                         g_scale = gray / (g_mean + 1e-6)
                         b_scale = gray / (b_mean + 1e-6)
 
-                        img_corrected[:,:,0] = np.clip(img_corrected[:,:,0] * r_scale, 0, 255)
-                        img_corrected[:,:,1] = np.clip(img_corrected[:,:,1] * g_scale, 0, 255)
-                        img_corrected[:,:,2] = np.clip(img_corrected[:,:,2] * b_scale, 0, 255)
+                        img_array[:,:,0] = np.clip(img_array[:,:,0] * r_scale, 0, 255)
+                        img_array[:,:,1] = np.clip(img_array[:,:,1] * g_scale, 0, 255)
+                        img_array[:,:,2] = np.clip(img_array[:,:,2] * b_scale, 0, 255)
 
-                        image = Image.fromarray(img_corrected.astype(np.uint8))
+                        # STEP 3: Enhance contrast slightly
+                        image = Image.fromarray(img_array.astype(np.uint8))
+                        enhancer = ImageEnhance.Contrast(image)
+                        image = enhancer.enhance(1.1)  # 10% contrast boost
 
                     batch_images.append(image)
 
