@@ -10,7 +10,7 @@ device: cuda  # Use GPU for much faster generation
 backend: guided_diffusion
 
 # Path to guided-diffusion checkpoint (.pt) and model config overrides.
-gd_checkpoint: "models/256x256_diffusion.pt"
+gd_checkpoint: "models/256x256_diffusion_uncond.pt"
 
 # Optional: override defaults from guided_diffusion.script_util.model_and_diffusion_defaults
 gd_config:
@@ -20,7 +20,7 @@ gd_config:
   attention_resolutions: "32,16,8"
   dropout: 0.0
   learn_sigma: true
-  class_cond: true
+  class_cond: false  # CORRECTED: FFHQ model is unconditional!
   num_heads: 4
   num_head_channels: 64
   num_heads_upsample: -1

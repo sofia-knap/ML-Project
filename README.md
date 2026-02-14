@@ -23,7 +23,7 @@ Hausarbeit: Quantitativer und qualitativer Vergleich von GANs und Diffusionsmode
 │   └── real_256/
 ├── models/                           # Vortrainierte Modelle
 │   ├── stylegan3-t-ffhqu-256x256.pkl
-│   └── 256x256_diffusion.pt
+│   └── 256x256_diffusion_uncond.pt   # ⚠️ UNCOND version für FFHQ!
 ├── results/                          # Generierte Bilder und Metriken
 │   ├── gan_stylegan3_ffhq_256/
 │   │   ├── samples/                  # Generierte Bilder
@@ -59,13 +59,20 @@ pip install -e guided-diffusion
 
 ### 2. Modelle herunterladen
 
+⚠️ **WICHTIG**: Verwende das **unconditional** Diffusion-Modell für FFHQ!
+
 Die Modelle sollten bereits im `models/` Ordner liegen:
 - `stylegan3-t-ffhqu-256x256.pkl` - StyleGAN3 FFHQ Uncurated
-- `256x256_diffusion.pt` - Guided Diffusion FFHQ
+- `256x256_diffusion_uncond.pt` - Guided Diffusion FFHQ (unconditional)
 
 Falls nicht vorhanden:
 - StyleGAN3: https://catalog.ngc.nvidia.com/orgs/nvidia/models/stylegan3
-- Guided Diffusion: https://github.com/openai/guided-diffusion
+- Guided Diffusion (unconditional):
+  ```bash
+  wget https://openaipublic.blob.core.windows.net/diffusion/jul-2021/256x256_diffusion_uncond.pt -P models/
+  ```
+
+**⚠️ Häufiger Fehler**: Das conditional Modell (`256x256_diffusion.pt`) funktioniert NICHT mit FFHQ-Configs!
 
 ## Verwendung
 
@@ -363,6 +370,31 @@ Das Script:
 - ✅ Startet bei nächstem Batch
 - ✅ Speichert Progress nach jedem Batch
 - ✅ Keine manuelle Intervention nötig
+
+### Diffusion-Modell: Fehlerhafte Bilder / Hohe FID
+
+**Problem**: Wenn Diffusion-Bilder schlecht aussehen (FID > 200, Precision = 0):
+
+**Ursache**: Falsches Modell verwendet (conditional statt unconditional)
+
+**Lösung**:
+```bash
+# 1. Richtiges Modell herunterladen
+wget https://openaipublic.blob.core.windows.net/diffusion/jul-2021/256x256_diffusion_uncond.pt -P models/
+
+# 2. Alte falsche Bilder löschen
+rm -rf results/diffusion_guided_ffhq_256/samples/*
+
+# 3. Neu generieren mit korrekter Config
+python src/generate_diffusion.py --config configs/diffusion_guided_ffhq_256.yaml
+```
+
+**Config-Einstellungen prüfen**:
+```yaml
+gd_checkpoint: "models/256x256_diffusion_uncond.pt"  # ✅ UNCOND
+gd_config:
+  class_cond: false  # ✅ Muss false sein für FFHQ
+```
 
 ### Colab Session Timeout
 
