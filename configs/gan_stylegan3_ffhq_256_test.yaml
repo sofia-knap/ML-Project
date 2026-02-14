@@ -9,8 +9,8 @@ image_size: 256
 backend: stylegan3
 
 # Path to a local .pkl model file (StyleGAN3)
-# Using FFHQ Regular (not uncurated) for fair comparison
-model_path: "models/stylegan3-r-ffhq-256x256.pkl"
+# Using FFHQ-Uncurated 256x256 (only available pretrained model at this resolution)
+model_path: "models/stylegan3-r-ffhqu-256x256.pkl"
 
 # Truncation PSI für Qualitätskontrolle (1.0 = keine Truncation)
 truncation_psi: 1.0

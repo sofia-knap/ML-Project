@@ -10,6 +10,7 @@ device: cuda  # Use GPU for much faster generation
 backend: stylegan3
 
 # Path to a local .pkl model file (StyleGAN3)
-# Using FFHQ Regular (not uncurated) for fair comparison with LDM trained on CelebA-HQ
-model_path: "models/stylegan3-r-ffhq-256x256.pkl"
+# Using FFHQ-Uncurated 256x256 (only available pretrained model at this resolution)
+# Uncurated version offers higher diversity at slightly lower average quality
+model_path: "models/stylegan3-r-ffhqu-256x256.pkl"
 

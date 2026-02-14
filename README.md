@@ -4,8 +4,8 @@ Hausarbeit: Quantitativer und qualitativer Vergleich von unconditional GAN (Styl
 
 ## 🎯 Forschungsfrage
 
-Vergleich von **unconditional** generativen Modellen für hochauflösende Gesichtsgenerierung:
-- **StyleGAN3-R** (GAN-basiert, FFHQ Regular trainiert)
+Vergleich von **unconditional** generativen Modellen für diverse Gesichtsgenerierung bei 256×256 Auflösung:
+- **StyleGAN3-R** (GAN-basiert, FFHQ-Uncurated trainiert)
 - **CompVis LDM-CelebA-HQ-256** (Diffusion-basiert, CelebA-HQ trainiert)
 
 Beide Modelle generieren **ohne Text-Prompts** (unconditional), was einen fairen Vergleich der Architekturen ermöglicht.
@@ -16,11 +16,15 @@ Beide Modelle generieren **ohne Text-Prompts** (unconditional), was einen fairen
 
 ### 1. **Modellwahl**
 
-#### StyleGAN3-R (FFHQ Regular)
-- **Warum Regular statt Uncurated?**
-  - FFHQ Regular ist qualitativ höher und vergleichbar mit CelebA-HQ (Training-Datensatz des LDM)
-  - Uncurated würde unfairen Vorteil für LDM geben (niedrigere Baseline)
-- **Model**: `stylegan3-r-ffhq-256x256.pkl` (NVIDIA, 256×256 Auflösung)
+#### StyleGAN3-R (FFHQ-Uncurated 256×256)
+- **Warum Uncurated?**
+  - **Einziges verfügbares** vortrainiertes StyleGAN3-Modell bei 256×256 Auflösung
+  - Alternative wäre FFHQ-Regular bei 1024×1024 mit Downsampling → unfairer Vergleich
+- **Ist Uncurated ein Problem?**
+  - **Nein!** Uncurated = höhere Diversität (Alter, Ethnien, Beleuchtung, Posen)
+  - Das ist **gut** für generative Modelle (testet Robustheit)
+  - Leicht niedrigere Durchschnittsqualität, aber realistischere Verteilung
+- **Model**: `stylegan3-r-ffhqu-256x256.pkl` (NVIDIA, FFHQ-Uncurated 70k Bilder)
 
 #### CompVis LDM-CelebA-HQ-256 (Unconditional)
 - **Warum nicht Stable Diffusion?**
@@ -85,11 +89,14 @@ Beide Modelle generieren **ohne Text-Prompts** (unconditional), was einen fairen
    - **Konsequenz**: Keine Aussage über Reproduzierbarkeit/Varianz
 
 ### Methodische Limitationen
-3. **Verschiedene Trainingsdatensätze**
-   - StyleGAN3: FFHQ (70k Bilder, Flickr-Quellen)
-   - LDM: CelebA-HQ (30k Bilder, CelebA-Subset)
-   - **Problem**: Nicht vollständig kontrollierter Vergleich
-   - **Mitigation**: Beide Datensätze sind hochwertige Face-Datasets mit ähnlicher Domain
+3. **Verschiedene Trainingsdatensätze & Qualitätsniveaus**
+   - StyleGAN3: FFHQ-**Uncurated** (70k Bilder, Flickr, höhere Diversität)
+   - LDM: CelebA-HQ (30k Bilder, CelebA-Subset, kuratiert)
+   - **Problem**: FFHQ-Uncurated hat niedrigere Durchschnittsqualität als CelebA-HQ
+   - **Mitigation**:
+     - Uncurated war die einzige Option bei 256×256 (siehe Modellwahl)
+     - Höhere Diversität ist wissenschaftlich interessant (realistischer)
+     - Wird in Ergebnissen berücksichtigt (FID-Scores im Kontext interpretieren)
 
 4. **Diffusion Steps reduziert**
    - 100 statt 1000 Steps → potentieller Qualitätsverlust (~5%)
@@ -154,7 +161,7 @@ Beide Modelle generieren **ohne Text-Prompts** (unconditional), was einen fairen
 ├── data/                             # Real Images für Evaluation
 │   └── real_256/                            # 2000 FFHQ Bilder
 ├── models/                           # Vortrainierte Modelle
-│   ├── stylegan3-r-ffhq-256x256.pkl        # StyleGAN3 Regular
+│   ├── stylegan3-r-ffhqu-256x256.pkl       # StyleGAN3 FFHQ-Uncurated
 │   └── (CompVis LDM lädt automatisch via HuggingFace)
 ├── results/                          # Generierte Bilder und Metriken
 │   ├── gan_stylegan3_ffhq_256/
