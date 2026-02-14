@@ -108,18 +108,14 @@ def generate_ldm(cfg, device, out_dir):
     # Save progress periodically
     progress_file = Path(cfg["output_dir"]) / "progress.json"
 
-    # For SD-based generation, use high-quality face prompts
-    # These prompts are optimized for realistic face generation
-    face_prompts = [
-        "professional portrait photograph of a person, studio lighting, high quality, 8k uhd, dslr, detailed face",
-        "headshot photo of a person, neutral expression, photorealistic, sharp focus, perfect skin texture",
-        "close-up portrait of a person face, natural lighting, professional photography, highly detailed",
-        "portrait photo of a person, symmetric face, centered composition, soft lighting, 4k resolution",
-        "face portrait photograph, professional studio shot, sharp details, realistic skin, natural colors",
-    ]
+    # Base prompt for consistent face generation - very specific!
+    base_prompt = "a centered portrait photograph of a person's face, professional headshot, neutral expression, looking at camera, detailed facial features, photorealistic, studio lighting, high quality, sharp focus, 8k"
 
-    # Add negative prompt to avoid artifacts
-    negative_prompt = "blurry, low quality, distorted, deformed, disfigured, bad anatomy, ugly, mutation, extra limbs, text, watermark"
+    # Strong negative prompt to avoid non-face outputs
+    negative_prompt = "full body, multiple people, hands, arms, torso, landscape, abstract, blurry, low quality, distorted, deformed, disfigured, bad anatomy, ugly, mutation, extra limbs, text, watermark, cropped face, side view, profile"
+
+    print(f"\nUsing prompt: {base_prompt}")
+    print(f"Negative prompt: {negative_prompt}\n")
 
     while produced < num_samples:
         cur = min(batch_size, num_samples - produced)
@@ -127,22 +123,28 @@ def generate_ldm(cfg, device, out_dir):
 
         with torch.no_grad():
             try:
-                # Create generator on CUDA (SD handles this correctly)
-                generator = torch.Generator(device=device).manual_seed(cfg["seed"] + produced)
+                # Generate each image individually with unique seed for better diversity
+                batch_images = []
+                for i in range(cur):
+                    # Create unique generator for each image
+                    img_seed = cfg["seed"] + produced + i
+                    generator = torch.Generator(device=device).manual_seed(img_seed)
 
-                # SD-based pipeline - use face-focused prompts
-                prompt = face_prompts[produced % len(face_prompts)]
-                images = pipe(
-                    prompt=[prompt] * cur,
-                    negative_prompt=[negative_prompt] * cur,
-                    num_inference_steps=num_inference_steps,
-                    guidance_scale=guidance_scale,
-                    height=image_size,
-                    width=image_size,
-                    generator=generator,
-                ).images
+                    # Generate single image
+                    image = pipe(
+                        prompt=base_prompt,
+                        negative_prompt=negative_prompt,
+                        num_inference_steps=num_inference_steps,
+                        guidance_scale=guidance_scale,
+                        height=image_size,
+                        width=image_size,
+                        generator=generator,
+                    ).images[0]
+
+                    batch_images.append(image)
 
                 # Convert PIL images to tensor
+                images = batch_images
                 batch = torch.stack([to_tensor(img) for img in images])
                 save_batch_images(batch, out_dir, produced)
 
