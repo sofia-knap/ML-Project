@@ -189,9 +189,25 @@ def generate_ldm(cfg, device, out_dir):
                         ).images[0]
                     else:
                         # CompVis LDM generation (unconditional)
-                        # Official Hugging Face implementation
+                        # Official Hugging Face implementation from https://huggingface.co/CompVis/ldm-celebahq-256
                         result = pipe(num_inference_steps=num_inference_steps, generator=generator)
-                        image = result["sample"][0]
+
+                        # Debug: Check what we got
+                        if produced == 0 and i == 0:
+                            print(f"Debug: result type = {type(result)}")
+                            if isinstance(result, dict):
+                                print(f"Debug: result keys = {result.keys()}")
+
+                        # Extract image from result
+                        # The official example uses: image = pipeline(num_inference_steps=200)["sample"]
+                        if hasattr(result, 'images'):
+                            # Standard pipeline output
+                            image = result.images[0]
+                        elif isinstance(result, dict) and "sample" in result:
+                            # LDM-specific output format
+                            image = result["sample"][0]
+                        else:
+                            raise ValueError(f"Unknown output format. Type: {type(result)}, Has 'images': {hasattr(result, 'images')}")
 
                     # Ensure image is in RGB mode
                     if image.mode != 'RGB':
