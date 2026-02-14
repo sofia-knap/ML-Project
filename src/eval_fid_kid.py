@@ -203,6 +203,9 @@ def compute_lpips_diversity(fake_paths, image_size, pairs, batch_size, device):
             batch_a = torch.stack(batch_a).to(device)
             batch_b = torch.stack(batch_b).to(device)
             lp = metric(batch_a, batch_b)
+            # Ensure lp is always 1D tensor
+            if lp.dim() == 0:
+                lp = lp.unsqueeze(0)
             scores.append(lp.detach().cpu())
             if (i + batch_size) % (batch_size * 10) == 0:
                 print(f"  Processed {min(i + batch_size, total_pairs)}/{total_pairs} pairs")
