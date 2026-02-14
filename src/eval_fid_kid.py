@@ -87,7 +87,7 @@ def compute_fid_kid(real_dir, fake_dir, image_size, batch_size, device):
 
 def extract_inception_features(paths, batch_size, device):
     weights = Inception_V3_Weights.DEFAULT
-    model = inception_v3(weights=weights, aux_logits=False)
+    model = inception_v3(weights=weights, aux_logits=True)  # Changed to True for newer torchvision
     model.eval()
     feature_extractor = create_feature_extractor(model, return_nodes={"avgpool": "features"}).to(device)
 
