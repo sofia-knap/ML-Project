@@ -201,39 +201,6 @@ def generate_ldm(cfg, device, out_dir):
                         print(f"Warning: Converting from {image.mode} to RGB")
                         image = image.convert('RGB')
 
-                    # Apply aggressive color correction for CompVis LDM (fixes green cast)
-                    if not use_sd:
-                        import numpy as np
-                        from PIL import ImageEnhance
-
-                        img_array = np.array(image).astype(np.float32)
-
-                        # STEP 1: Reduce green cast by shifting color channels
-                        # CompVis LDM has a known green/cyan cast issue
-                        # Reduce green channel intensity and boost red/blue
-                        img_array[:,:,0] = np.clip(img_array[:,:,0] * 1.15, 0, 255)  # Boost red
-                        img_array[:,:,1] = np.clip(img_array[:,:,1] * 0.92, 0, 255)  # Reduce green
-                        img_array[:,:,2] = np.clip(img_array[:,:,2] * 1.08, 0, 255)  # Boost blue slightly
-
-                        # STEP 2: Gray World white balance for final correction
-                        r_mean = img_array[:,:,0].mean()
-                        g_mean = img_array[:,:,1].mean()
-                        b_mean = img_array[:,:,2].mean()
-                        gray = (r_mean + g_mean + b_mean) / 3.0
-
-                        r_scale = gray / (r_mean + 1e-6)
-                        g_scale = gray / (g_mean + 1e-6)
-                        b_scale = gray / (b_mean + 1e-6)
-
-                        img_array[:,:,0] = np.clip(img_array[:,:,0] * r_scale, 0, 255)
-                        img_array[:,:,1] = np.clip(img_array[:,:,1] * g_scale, 0, 255)
-                        img_array[:,:,2] = np.clip(img_array[:,:,2] * b_scale, 0, 255)
-
-                        # STEP 3: Enhance contrast slightly
-                        image = Image.fromarray(img_array.astype(np.uint8))
-                        enhancer = ImageEnhance.Contrast(image)
-                        image = enhancer.enhance(1.1)  # 10% contrast boost
-
                     batch_images.append(image)
 
                 # Save PIL images directly
