@@ -1,0 +1,29 @@
+experiment_name: diffusion_guided_ffhq_256_test_1000steps
+output_dir: results/diffusion_guided_ffhq_256_test_1000steps
+seed: 42
+num_samples: 10  # Test with 10 images
+batch_size: 4
+image_size: 256
+device: cuda
+
+backend: guided_diffusion
+
+gd_checkpoint: "models/256x256_diffusion.pt"
+
+gd_config:
+  image_size: 256
+  num_channels: 256
+  num_res_blocks: 2
+  attention_resolutions: "32,16,8"
+  dropout: 0.1
+  learn_sigma: true
+  class_cond: false  # FFHQ model is unconditional
+  num_heads: 4
+  num_head_channels: 64
+  num_heads_upsample: -1
+  use_scale_shift_norm: true
+  resblock_updown: true
+  use_fp16: false
+  use_new_attention_order: false
+  diffusion_steps: 1000
+  timestep_respacing: "1000"  # FULL 1000 steps for best quality (slower!)
