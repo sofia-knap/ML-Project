@@ -1,0 +1,22 @@
+experiment_name: ldm_ffhq_256_test
+output_dir: results/ldm_ffhq_256_test
+seed: 42
+num_samples: 10  # Quick test
+batch_size: 2
+image_size: 256
+device: cuda
+
+# Backend: LDM (Latent Diffusion Model)
+backend: ldm
+
+# LDM model options:
+# Option 1: CompVis LDM (if available)
+model_id: "CompVis/ldm-celebahq-256"
+
+# Option 2: Stable Diffusion (fallback, excellent for faces)
+# model_id: "runwayml/stable-diffusion-v1-5"
+sd_model_id: "runwayml/stable-diffusion-v1-5"
+
+# Sampling parameters
+num_inference_steps: 50  # Fast for testing (LDM is much faster than Guided Diffusion)
+guidance_scale: 1.0  # Unconditional generation
