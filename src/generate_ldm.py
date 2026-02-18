@@ -3,18 +3,12 @@ import time
 from pathlib import Path
 
 import torch
-from torchvision.transforms.functional import to_tensor
-from PIL import Image
 
 from config import ensure_dir, load_config
 from utils_io import save_batch_images, set_seed, write_json
 
 
 def generate_ldm(cfg, device, out_dir):
-    """
-    Generate images using Latent Diffusion Model (LDM) from CompVis/Stability AI.
-    Uses Stable Diffusion's VAE + UNet for high-quality face generation.
-    """
     try:
         from diffusers import AutoencoderKL, UNet2DModel, DDIMScheduler
     except ImportError:
@@ -26,10 +20,9 @@ def generate_ldm(cfg, device, out_dir):
     batch_size = int(cfg["batch_size"])
     image_size = int(cfg["image_size"])
 
-    # LDM Configuration
     model_id = cfg.get("model_id", "CompVis/ldm-celebahq-256")
     num_inference_steps = cfg.get("num_inference_steps", 200)
-    guidance_scale = cfg.get("guidance_scale", 1.0)  # Unconditional by default
+    guidance_scale = cfg.get("guidance_scale", 1.0)
     scheduler_type = cfg.get("scheduler", "DDIM")  # DDIM, PNDM, or DPMSolverMultistep
 
     print(f"\n{'='*60}")
@@ -41,74 +34,30 @@ def generate_ldm(cfg, device, out_dir):
     print(f"Device: {device}")
     print(f"{'='*60}\n")
 
-    # Determine which model to use based on config
-    sd_model_id = cfg.get("sd_model_id", None)
-    use_sd = sd_model_id is not None  # Use SD if sd_model_id is specified
+    torch_dtype = torch.float32
+    print(f"Using float32 for CompVis LDM (float16 causes type mismatches)")
 
-    # Determine torch dtype based on model type
-    # Note: CompVis LDM has issues with float16, use float32
-    if use_sd:
-        # Stable Diffusion works well with float16
-        use_fp16 = device == "cuda"
-        torch_dtype = torch.float16 if use_fp16 else torch.float32
-    else:
-        # CompVis LDM: use float32 to avoid mixed precision errors
-        torch_dtype = torch.float32
-        print(f"Using float32 for CompVis LDM (float16 causes type mismatches)")
+    print("Loading CompVis LDM for unconditional generation...")
+    print("Using official DiffusionPipeline from Hugging Face")
+    try:
+        from diffusers import DiffusionPipeline
+        print(f"Model: {model_id}")
 
-    if use_sd:
-        # Use Stable Diffusion (text-conditional)
-        print("Loading Stable Diffusion for text-conditional generation...")
-        try:
-            from diffusers import StableDiffusionPipeline
-            print(f"Model: {sd_model_id}")
+        pipe = DiffusionPipeline.from_pretrained(model_id)
+        pipe = pipe.to(device)
 
-            pipe = StableDiffusionPipeline.from_pretrained(
-                sd_model_id,
-                torch_dtype=torch_dtype,
-                safety_checker=None,  # Disable for pure generation
-                requires_safety_checker=False
-            )
-            pipe = pipe.to(device)
+        if device == "cuda":
+            try:
+                pipe.enable_attention_slicing()
+                print("✓ Attention slicing enabled (saves memory)")
+            except:
+                pass
 
-            # Enable memory optimizations for Colab
-            if device == "cuda":
-                try:
-                    pipe.enable_attention_slicing()
-                    print("✓ Attention slicing enabled (saves memory)")
-                except:
-                    pass
+        print(f"✓ CompVis LDM loaded successfully on {device}")
 
-            print(f"✓ Stable Diffusion loaded successfully on {device}")
+    except Exception as e:
+        raise SystemExit(f"Failed to load CompVis LDM model: {e}")
 
-        except Exception as e:
-            raise SystemExit(f"Failed to load Stable Diffusion model: {e}")
-    else:
-        # Use CompVis LDM (unconditional) - Official Hugging Face implementation
-        print("Loading CompVis LDM for unconditional generation...")
-        print("Using official DiffusionPipeline from Hugging Face")
-        try:
-            from diffusers import DiffusionPipeline
-            print(f"Model: {model_id}")
-
-            # Official way from https://huggingface.co/CompVis/ldm-celebahq-256
-            pipe = DiffusionPipeline.from_pretrained(model_id)
-            pipe = pipe.to(device)
-
-            # Enable memory optimizations for Colab
-            if device == "cuda":
-                try:
-                    pipe.enable_attention_slicing()
-                    print("✓ Attention slicing enabled (saves memory)")
-                except:
-                    pass
-
-            print(f"✓ CompVis LDM loaded successfully on {device}")
-
-        except Exception as e:
-            raise SystemExit(f"Failed to load CompVis LDM model: {e}")
-
-    # Check for existing images to resume generation
     existing_images = sorted([p for p in out_dir.glob("*.png")])
     starting_count = len(existing_images)
 
@@ -138,20 +87,10 @@ def generate_ldm(cfg, device, out_dir):
     produced = starting_count
     t_start = time.perf_counter()
 
-    # Save progress periodically
     progress_file = Path(cfg["output_dir"]) / "progress.json"
 
-    # Configure prompts based on model type
-    if use_sd:
-        # Stable Diffusion uses text prompts
-        # Use minimal prompt for fair comparison with unconditional StyleGAN3
-        base_prompt = "a photo of a person's face"
-        negative_prompt = ""  # No negative prompt for fairness
-        print(f"\nUsing minimal prompt: '{base_prompt}'")
-        print(f"No negative prompt (for fair comparison)\n")
-    else:
-        # CompVis LDM is unconditional (no prompts)
-        print("\nUsing unconditional generation (no prompts)\n")
+    # CompVis LDM is unconditional (no prompts)
+    print("\nUsing unconditional generation (no prompts)\n")
 
     while produced < num_samples:
         cur = min(batch_size, num_samples - produced)
@@ -166,34 +105,15 @@ def generate_ldm(cfg, device, out_dir):
                     # Use absolute index to ensure unique seeds even when resuming
                     img_seed = cfg["seed"] + produced + i
 
-                    # CRITICAL: CompVis LDM requires CPU generator, but Stable Diffusion can use CUDA
-                    # The key is to use unique seeds for each image
-                    if use_sd:
-                        # Stable Diffusion can use device-specific generator
-                        generator = torch.Generator(device=device).manual_seed(img_seed)
-                    else:
-                        # CompVis LDM requires CPU generator
-                        generator = torch.Generator(device="cpu").manual_seed(img_seed)
+                    # CompVis LDM requires CPU generator
+                    generator = torch.Generator(device="cpu").manual_seed(img_seed)
 
-                    # Generate single image
-                    if use_sd:
-                        # Stable Diffusion generation (text-conditional)
-                        image = pipe(
-                            prompt=base_prompt,
-                            negative_prompt=negative_prompt,
-                            num_inference_steps=num_inference_steps,
-                            guidance_scale=guidance_scale,
-                            height=image_size,
-                            width=image_size,
-                            generator=generator,
-                        ).images[0]
-                    else:
-                        # CompVis LDM generation (unconditional)
-                        # Official Hugging Face implementation from https://huggingface.co/CompVis/ldm-celebahq-256
-                        result = pipe(num_inference_steps=num_inference_steps, generator=generator)
+                    # CompVis LDM generation (unconditional)
+                    # Official Hugging Face implementation from https://huggingface.co/CompVis/ldm-celebahq-256
+                    result = pipe(num_inference_steps=num_inference_steps, generator=generator)
 
-                        # Extract image from ImagePipelineOutput
-                        image = result.images[0]
+                    # Extract image from ImagePipelineOutput
+                    image = result.images[0]
 
                     # Ensure image is in RGB mode
                     if image.mode != 'RGB':

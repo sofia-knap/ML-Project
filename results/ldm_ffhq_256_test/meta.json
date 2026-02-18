@@ -1,0 +1,10 @@
+{
+  "backend": "ldm",
+  "model_id": "CompVis/ldm-celebahq-256",
+  "num_samples": 10,
+  "num_inference_steps": 200,
+  "total_seconds": 56.704953039999964,
+  "seconds_per_image": 5.670495303999997,
+  "images_per_second": 0.1763514378178913,
+  "resumed_from": 0
+}

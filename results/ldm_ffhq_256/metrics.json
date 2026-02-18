@@ -1,0 +1,16 @@
+{
+  "fid": 178.2938995361328,
+  "kid_mean": 0.15698078274726868,
+  "kid_std": 0.011897487565875053,
+  "real_count": 2000,
+  "fake_count": 1000,
+  "prdc_precision": 0.13199999928474426,
+  "prdc_recall": 0.004500000271946192,
+  "prdc_density": 0.20480000972747803,
+  "prdc_coverage": 0.024500001221895218,
+  "prdc_k": 5,
+  "real_count_prdc": 2000,
+  "fake_count_prdc": 1000,
+  "lpips_diversity": 0.5785728096961975,
+  "lpips_pairs": 1000
+}

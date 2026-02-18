@@ -1,7 +1,7 @@
 experiment_name: ldm_ffhq_256
 output_dir: results/ldm_ffhq_256
 seed: 42
-num_samples: 1000  # Increased for better statistical robustness
+num_samples: 1000
 batch_size: 8
 image_size: 256
 device: cuda
@@ -15,8 +15,3 @@ model_id: "CompVis/ldm-celebahq-256"
 # Sampling parameters
 num_inference_steps: 200  # Official recommendation from Hugging Face
 guidance_scale: 1.0  # No guidance for unconditional model
-
-# Notes:
-# - Unconditional generation (no text prompts) - fair comparison with StyleGAN3
-# - Uses official DiffusionPipeline implementation from Hugging Face
-# - Expected time for 1000 images: ~3-4 hours

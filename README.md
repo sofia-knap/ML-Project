@@ -36,9 +36,6 @@ Beide Modelle generieren **ohne Text-Prompts** (unconditional), was einen fairen
   - **Entscheidung**: Farbstich wird als bekannte Limitation akzeptiert und dokumentiert
   - Grund: Ein unconditional-vs-unconditional Vergleich ist methodisch wichtiger als perfekte Farben
   - FID/KID sind robust gegen Farbverschiebungen (messen Verteilungsähnlichkeit, nicht Farbgenauigkeit)
-- **Warum nicht Guided Diffusion?**
-  - 10-20× langsamer (~17h für 1000 Bilder vs. ~2h für CompVis LDM)
-  - Guided Diffusion wurde durch modernere Modelle ersetzt
 - **Model**: `CompVis/ldm-celebahq-256` (CelebA-HQ trainiert, 100 inference steps)
 
 ### 2. **Sample-Größe: 1000 statt empfohlener 10.000**
@@ -196,10 +193,16 @@ Beide Modelle generieren **ohne Text-Prompts** (unconditional), was einen fairen
 │   ├── config.py                            # Config-Loader
 │   └── utils_io.py                          # I/O Hilfsfunktionen
 ├── colab_deployment.ipynb            # Optimiertes Colab Notebook
-├── guided-diffusion/                 # Guided Diffusion Submodul (nicht verwendet)
 ├── stylegan3/                        # StyleGAN3 Submodul
 └── README.md                         # Diese Datei
 ```
+
+---
+
+## ⚙️ Entwicklungshinweis
+
+**Disclaimer**: Während der Entwicklung dieses Projekts wurde der Claude AI Agent in der IDE zum Debugging
+zur Code-Optimierung und zur Dokumentation genutzt. Die konzeptionelle Planung, methodischen Entscheidungen und wissenschaftliche Analyse wurden jedoch eigenständig durchgeführt.
 
 ---
 
@@ -222,7 +225,7 @@ Wenn Sie dieses Projekt verwenden, bitte zitieren Sie:
 
 **Modelle**:
 - **StyleGAN3**: Karras et al. (2021) - "Alias-Free Generative Adversarial Networks"
-- **Latent Diffusion**: Rombach et al. (2022) - "High-Resolution Image Synthesis with Latent Diffusion Models"
+- **CompVis LDM**: Rombach et al. (2022) - "High-Resolution Image Synthesis with Latent Diffusion Models"
 
 **Metriken**:
 - **FID**: Heusel et al. (2017) - "GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium"
@@ -240,4 +243,3 @@ Wenn Sie dieses Projekt verwenden, bitte zitieren Sie:
 Dieses Projekt nutzt:
 - **StyleGAN3**: NVIDIA Source Code License
 - **CompVis LDM / Diffusers**: Apache 2.0 / CreativeML Open RAIL-M License
-- **Guided Diffusion** (nicht verwendet): MIT License

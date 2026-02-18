@@ -6,8 +6,6 @@ It provides multiple options for dataset acquisition.
 """
 
 import argparse
-import os
-import zipfile
 from pathlib import Path
 from urllib.request import urlretrieve
 
