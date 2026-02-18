@@ -158,7 +158,7 @@ if __name__ == "__main__":
     create_side_by_side_grid(
         samples_dir1="results/gan_stylegan3_ffhq_256/samples",
         samples_dir2="results/ldm_ffhq_256/samples",
-        output_path="results/comparison_grid.png",
+        output_path="../results/comparison_grid.png",
         num_samples=25,
         grid_size=(5, 5),
         spacing=20,
